@@ -31,11 +31,14 @@ Link: /dashboard
 On the Live Jobs board every service has its own titled section, for example "Bill Books & Stationery", "Xerox / Photocopy", "Visiting Card" or "Binding Services". Only services that have jobs are shown. Inside a section the orders are in priority order as of today: urgent first, then overdue, then running jobs, then the rest by due date. The section title shows how many jobs there are and how many are urgent or overdue; the sections with urgent or overdue work come first. Click a section title to fold or open it, use "Fold all / Open all", or press a service button above the list to jump straight to that section. The Running / Urgent / Overdue / Delivered buttons, the stage chips and the search box work as before and the sections follow them.
 
 ## Taking an order (Start New Order)
-Keywords: new order, order, place order, start order, quotation, service, customer phone, item, generate invoice
+Keywords: new order, order, place order, how do I place an order, place an order step by step, order step by step, steps to place an order, start order, quotation, service, customer phone, item, generate invoice, customer name, how to take an order, take an order
 Link: /dashboard
-On the Dashboard choose the Service button (use the search box to find it), type the billing person's name and the customer's phone number (saved customers fill in by themselves, new ones are saved). The Customer Name box is the name printed on the bill and the job card; leave it empty to use the billing person's name. Then press Start.
+On the Dashboard choose the Service button (use the search box to find it), choose the Billing Person Name from the drop-down (or add a new person) and type the customer's phone number (saved customers fill in by themselves, new ones are saved). The Customer Name box is the name printed on the bill and the job card; leave it empty to use the billing person's name. Choose the bill type (With GST or Without GST), fill the proof and delivery dates (Proof & delivery) and press Start. On the next screen choose the item and the options, set the quantity and press "Generate Invoice & Job Card". The invoice and the job card are created together and the job starts moving through its steps. To order more than one job for the customer press "Add Line Item" (see "Several jobs for one customer").
 
-The Billing Person Name box is a drop-down of the saved names (A to Z): open it, type a few letters to narrow it down and choose a name - the phone and other details are filled in. The first line, "Add a new person", opens a small window to save a new name (with an optional phone number) and selects it. The cross beside a name removes it from the list when it is not needed any more (you are asked first); the customer, their orders and bills are kept, and the name comes back when you place a new order for that person or tick "Show this name in the Billing Person Name list" on the Customers page. On the next screen choose the item and the options, set the quantity, choose the proof and delivery dates and press "Generate Invoice & Job Card". The invoice and the job card are created together and the job starts moving through its steps.
+## Billing Person Name drop-down - select, add a new person, remove a name
+Keywords: billing person, billing person name, select name, drop down, add new person, add person, new name, remove name, delete name, remove billing person, name list, not needed name, saved names
+Link: /dashboard
+The Billing Person Name box on Start New Order is a drop-down of the saved names (A to Z). Open it, type a few letters to narrow the list down and choose a name: the phone number and other details are filled in. The first line, "Add a new person", opens a small window to save a new name (with an optional phone number) and selects it. The cross beside a name removes it from the list when it is not needed any more: you are asked first, and only the list entry is removed - the customer, their orders and bills are kept. The name comes back when you place a new order for that person, or when you tick "Show this name in the Billing Person Name list" in the customer's Edit window on the Customers page.
 
 ## Order options order - paper first, sub-category, item
 Keywords: paper, paper first, options order, sub category, subcategory, size, item, rubber stamp size, gsm, option
@@ -125,7 +128,7 @@ When the customer pays - also an overdue balance - press "Record payment" on the
 ## Invoices, GST bill, cash bill and printing
 Keywords: invoice, bill, gst bill, cash bill, print bill, pdf, download bill, a4, thermal, tax invoice, without gst
 Link: /invoices
-Invoices lists every bill. Open one to print the GST invoice or the cash bill (they follow Sri Jayam's printed bill books: lavender page, logo, customer box, items with HSN, CGST and SGST, totals, amount in words and the shop's bank details), the A4 or thermal version, to record payments and to set the pay-by date. The particulars of each line show the item with every option chosen, the extras and the notes. The bill shows Advance and Balance when an advance was taken. The GST invoice is printed in larger lettering and the Grand TOTAL and Total Amount After Tax stand out.
+Invoices lists every bill. Open one to print the GST invoice or the cash bill (they follow Sri Jayam's printed bill books: lavender page, logo, customer box, items with HSN, CGST and SGST, totals, amount in words and the shop's bank details), the A4 or thermal version, to record payments and to set the pay-by date. The particulars of each line show the item with every option chosen, the extras and the notes. The bill shows Advance and Balance when an advance was taken. The GST invoice is printed in larger lettering and the Grand TOTAL and Total Amount After Tax stand out. On the invoice page Print > "A4 Invoice" prints Sri Jayam's own bill - the GST invoice with HSN / SAC, CGST and SGST for a GST order, or the cash bill - and the invoice page lists the HSN / SAC of every row. A bill book reads "Bill Book - 1/4 (...)" on the bill, never "Sheet Printing".
 
 ## Editing an invoice (GST invoice and cash bill)
 Keywords: edit invoice, change invoice, correct invoice, edit gst invoice, change customer name on bill, change gstin, change hsn, change rate, change cgst, sgst, change date of invoice, edit bill, modify invoice, wrong bill, mistake in invoice
@@ -250,7 +253,7 @@ The Admin can press "Export contacts" on the Customers page. It downloads every 
 ## Customers
 Keywords: customer, customers, add customer, phone, whatsapp, gstin, billing person, search customer
 Link: /customers
-Customers lists everyone you have billed. Add or edit a customer with name, billing person, phone, WhatsApp, e-mail, address and GSTIN. A phone number can belong to one customer only.
+Customers lists everyone you have billed. Add or edit a customer with name, billing person, phone, WhatsApp, e-mail, address and GSTIN. A phone number can belong to one customer only. When you edit an existing customer, e-mail, reason and phone are optional (they are only required when adding a customer). The Edit window also has "Show this name in the Billing Person Name list" - untick it to take the name out of the drop-down on Start New Order.
 
 ## Quotations
 Keywords: quotation, quote, estimate, approve quotation, convert
@@ -260,14 +263,19 @@ A quotation is a price offer. Create it, send the PDF, and when the customer agr
 ## Users and roles
 Keywords: users, roles, admin, counter, production, accounts, permissions, add user, who can, access, create login
 Link: /users
-Only the Admin opens Users. Roles: Admin (everything), Counter (orders, customers, invoices, job cards, assigning tasks), Production (takes and finishes tasks), Accounts (invoices, payments, purchases, cash ledger). Reports and Pricing Setup are for the Admin only. A user's phone number appears on the Contacts page.
+Only the Admin opens Users. Roles: Admin (everything), Counter (orders, customers, invoices and editing them, job cards, assigning tasks, Outsource, Credit / Debit), Production = the staff login (My Work, takes and finishes tasks, job cards, Outsource without money), Accounts (invoices and editing them, payments, purchases, cash ledger, Outsource, Credit / Debit). Credit / Debit and Edit invoice are for Admin, Accounts and Counter; deleting a Credit / Debit entry is for Admin and Accounts. Reports and Pricing Setup are for the Admin only. A user's phone number appears on the Contacts page.
 
 ## Company details, GST and bill numbers
 Keywords: company, company details, gstin, bank details, bill number, invoice series, logo, address, shop details
 Link: /company
 Company Details holds the shop name, GSTIN, address, phones, e-mail, bank details printed on the bill and the next GST bill and cash bill numbers.
 
+## What is new - versions 1.5 and 1.6, latest changes
+Keywords: what is new, new features, latest changes, new version, release notes, updates, what changed, new in version, changes, recent changes, new options
+Link: /manual
+Version 1.5: Customer Name box on Start New Order; Final amount (round off) on the order total; Credit / Debit book (Credit / Debit menu); Edit invoice (GST invoice and cash bill); GST invoice printed in larger lettering with prominent totals; Edit job card with and without price; both job cards print on A5 landscape; Wedding Invitation Screen Print (occasion, method, Nil paper) and Offset (size) with typed card amount and printing charge; Billing Person Name drop-down with Add a new person and remove. Version 1.6: any number of proofs and the delivery date on or after the last proof; Add Line Item works like the first item (several jobs, one invoice, a job card each); Record payment on Payments due; Outsource for the staff login; Job Cards search and job-number order; every order option on the paper job card; the A4 invoice is Sri Jayam's own GST invoice / cash bill with HSN; a bill book is named "Bill Book" everywhere. The full list is in the Manual (profile button > Manual) under "New in version 1.5" and "New in version 1.6".
+
 ## Support, version and contacting PySellers
 Keywords: support, help, contact, pysellers, version, about, bug, problem, complaint, developer, website
 Link: /about
-This software is developed by PySellers Services Pvt Ltd. For any support request write to contact@pysellers.in or call 8838587824; website www.pysellers.in. The About page shows the version. If the help chat cannot answer, use these contacts.
+This software is developed by PySellers Services Pvt Ltd. For any support request write to contact@pysellers.in or call 8838587824; website www.pysellers.in. The About page shows the version (now 1.6.0). If the help chat cannot answer, use these contacts.
