@@ -1,6 +1,7 @@
 import DashboardIcon from '@mui/icons-material/Dashboard';
 // import PointOfSaleIcon from '@mui/icons-material/PointOfSale';
 import PeopleIcon from '@mui/icons-material/People';
+import PublicIcon from '@mui/icons-material/Public';
 import DescriptionIcon from '@mui/icons-material/Description';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import ReceiptIcon from '@mui/icons-material/Receipt';
@@ -26,12 +27,13 @@ export interface NavItem {
   icon: React.ComponentType;
   /** Omit for "any logged-in role". Admin can always see everything regardless. */
   roles?: UserRole[];
-  /** show the number of open tasks of the signed-in employee next to the label */
-  badge?: 'myWork';
+  /** show a number next to the label: the employee's open tasks, or website orders not yet entered */
+  badge?: 'myWork' | 'webOrders';
 }
 
 export const mainNavItems: NavItem[] = [
   { label: 'Dashboard', path: '/dashboard', icon: DashboardIcon },
+  { label: 'Website Orders', path: '/website-orders', icon: PublicIcon, roles: ['admin', 'accounts', 'counter'], badge: 'webOrders' },
   // { label: 'Billing Counter', path: '/billing-counter', icon: PointOfSaleIcon },
   { label: 'Customers', path: '/customers', icon: PeopleIcon },
   { label: 'Quotations', path: '/quotations', icon: DescriptionIcon },

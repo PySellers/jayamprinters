@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import auth, customer, quotation, masters, tax, product, job_card, invoice, user
 from app.api import attribute, quantity_slab, price_matrix, extra_charge, reports
 from app.api import vendor, purchase, inventory, cash_ledger, delivery_challan, company, outsource, workflow
-from app.api import job_proof, print_charge, job_material, payment_proof, assistant, credit_debit
+from app.api import job_proof, print_charge, job_material, payment_proof, assistant, credit_debit, web_orders
 from app.core.security import get_current_user, require_role
 from app.models.user import UserRole
 
@@ -58,6 +58,9 @@ app.include_router(job_material.material_router, prefix="/api/v1", dependencies=
 app.include_router(payment_proof.router, prefix="/api/v1", dependencies=authenticated)
 app.include_router(assistant.router, prefix="/api/v1", dependencies=authenticated)
 app.include_router(credit_debit.router, prefix="/api/v1", dependencies=authenticated)
+# orders placed on the website carry customers' addresses and totals: counter, accounts and admin only
+app.include_router(web_orders.router, prefix="/api/v1",
+                   dependencies=authenticated + [Depends(require_role(UserRole.admin, UserRole.accounts, UserRole.counter))])
 app.include_router(reports.router, prefix="/api/v1", dependencies=admin_only)
 app.include_router(vendor.router, prefix="/api/v1", dependencies=authenticated)
 app.include_router(purchase.router, prefix="/api/v1", dependencies=authenticated)

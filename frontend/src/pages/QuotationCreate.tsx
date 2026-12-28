@@ -25,6 +25,7 @@ import CustomerHistoryPanel from '../components/quotations/CustomerHistoryPanel'
 import PricePanel from '../components/quotations/PricePanel';
 import PaymentDetailsFields, { detailsPayload, emptyPaymentDetails, type PaymentDetails } from '../components/PaymentDetailsFields';
 import { paymentProofApi } from '../api/extraApi';
+import { webItemLine, webOrdersApi } from '../api/webOrdersApi';
 
 const emptyItem: QuotationItemInput = {
   product_id: 0,
@@ -59,6 +60,9 @@ export default function QuotationCreate() {
   // goes straight to an invoice. A normal New Quotation stays on the Quotations page.
   const isQuick = searchParams.get('quick') === '1';
   const initialCustomerId = searchParams.get('customerId');
+  // the order came from the website ("Take order"): it is marked as entered once it is made here
+  const webOrderId = searchParams.get('webOrder');
+  const webOrderNo = searchParams.get('webOrderNo') ?? '';
   const initialProductId = searchParams.get('productId');
   // Start New Order picks a service (category); the item/options are chosen on this screen.
   const serviceCategoryId = searchParams.get('categoryId') ? Number(searchParams.get('categoryId')) : null;
@@ -154,6 +158,9 @@ export default function QuotationCreate() {
 
   // ---- service -> item (step 2 of Start New Order) ----------------------------
   const categoriesQuery = useQuery({ queryKey: ['product-categories'], queryFn: productCategoriesApi.list });
+  // what the customer asked for on the website, shown while the items are chosen
+  const webOrdersQuery = useQuery({ queryKey: ['web-orders'], queryFn: webOrdersApi.list, enabled: Boolean(webOrderId) });
+  const webOrderItems = webOrdersQuery.data?.orders.find((o) => o.id === webOrderId)?.items.map(webItemLine) ?? [];
   const serviceCategory = categoriesQuery.data?.find((c) => c.id === serviceCategoryId);
 
   // ---- customer: pick an existing one OR type a brand-new name ----------------
@@ -238,6 +245,15 @@ export default function QuotationCreate() {
     },
     onSuccess: async (quotation) => {
       queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      if (webOrderId) {
+        try {
+          await webOrdersApi.setState(webOrderId, { state: 'entered', order_number: webOrderNo, quotation_id: quotation.id });
+        } catch {
+          /* the order is made; it can be marked on the Website Orders page */
+        }
+        queryClient.invalidateQueries({ queryKey: ['web-orders'] });
+        queryClient.invalidateQueries({ queryKey: ['web-orders-count'] });
+      }
       if (isQuick) {
         await quotationsApi.convert(quotation.id);
         const invoice = await invoicesApi.createFromQuotation(quotation.id);
@@ -316,6 +332,11 @@ export default function QuotationCreate() {
           ? 'Choose the items below. Generating the order creates the invoice and the job card for production together.'
           : 'Prepare a price quote for the customer. It becomes an order when the customer approves.'}
       </Typography>
+      {webOrderItems.length > 0 && (
+        <Alert severity="info" sx={{ mb: 2 }} data-testid="web-order-items">
+          <b>Website order {webOrderNo}</b> asked for: {webOrderItems.join('; ')}.
+        </Alert>
+      )}
       {isQuick && (
         <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, mb: 2.5 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>

@@ -285,3 +285,25 @@ def run_all():
         expect(not bad, bad)
         return f"{len(cases)} questions reach the right answer and page"
     run("R11H", M_IN, "The help chat knows the round 11 features", "Right answer and link", t)
+
+    # ================================================================== go-live knowledge base: the new topics answer
+    def t():
+        cases = {
+            "what is new in the latest version": ("Version 1.6", "/manual"),
+            "list the recent changes and new features": ("Record payment", "/manual"),
+            "how do I remove a name from the billing person list": ("cross beside a name", "/dashboard"),
+            "which roles can use credit debit and edit invoice": ("Credit / Debit", "/users"),
+            "can the staff login see money in outsource": ("Outsource", "/outsource"),
+            "how do I place an order step by step": ("Generate Invoice", "/dashboard"),
+            "which version is this": ("1.6.0", "/about"),
+        }
+        bad = []
+        for q, (word, link) in cases.items():
+            r = api("POST", "/assistant/ask", {"question": q}, counter)
+            expect_status(r, 200)
+            d = r.data
+            if not (d["found"] and word.lower() in d["answer"].lower() and d["link"] == link):
+                bad.append((q, d["found"], d["link"], d["answer"][:90]))
+        expect(not bad, bad)
+        return f"{len(cases)} go-live questions reach the right answer and page"
+    run("R11H", M_IN, "The help chat knows the go-live topics (what is new, roles, billing person list, version)", "Right answer and link", t)

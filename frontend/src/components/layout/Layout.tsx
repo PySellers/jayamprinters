@@ -17,6 +17,7 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useAuth } from '../../context/AuthContext';
 import { mainNavItems, mastersNavItems } from './navConfig';
+import { webOrdersApi } from '../../api/webOrdersApi';
 import { workflowApi } from '../../api/workflowApi';
 import logo from '../../assets/sjp-logo.png';
 import HelpChat from './HelpChat';
@@ -40,6 +41,12 @@ export default function Layout() {
   // number of open tasks waiting for this employee (refreshes every 30 s)
   const myWork = useQuery({ queryKey: ['my-work-count'], queryFn: workflowApi.myWork, refetchInterval: 30000, enabled: Boolean(user) });
   const badgeCount = myWork.data?.count ?? 0;
+  // website orders not yet entered in billing (checked every minute; not for the shop-floor login)
+  const webOrders = useQuery({
+    queryKey: ['web-orders-count'], queryFn: webOrdersApi.newCount, refetchInterval: 60000,
+    enabled: Boolean(user) && user?.role !== 'production',
+  });
+  const webOrderCount = webOrders.data ?? 0;
 
   const canSee = (roles?: string[]) => !roles || roles.length === 0 || user?.role === 'admin' || roles.includes(user?.role ?? '');
   const visibleMainNav = mainNavItems.filter((item) => canSee(item.roles));
@@ -113,6 +120,7 @@ export default function Layout() {
                 </ListItemIcon>
                 <ListItemText primary={item.label} />
                 {item.badge === 'myWork' && badgeCount > 0 && <Badge badgeContent={badgeCount} color="error" max={99} sx={{ mr: 1.5 }} data-testid="my-work-badge" />}
+                {item.badge === 'webOrders' && webOrderCount > 0 && <Badge badgeContent={webOrderCount} color="error" max={99} sx={{ mr: 1.5 }} data-testid="web-orders-badge" />}
               </ListItemButton>
             </ListItem>
           ))}

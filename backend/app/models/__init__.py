@@ -13,6 +13,7 @@ from .quotation import (
     QuotationItemExtraCharge,
 )
 from .job_card import JobCard
+from .web_order import WebOrderState
 from .job_card_comment import JobCardComment
 from .delivery_challan import DeliveryChallan
 from .invoice import Invoice, InvoiceItem, InvoiceItemAttributeOption, Payment
