@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     # Optional: lets the Purchases screen read a supplier's bill (photo / PDF). Set it as an environment variable.
     ANTHROPIC_API_KEY: str | None = None
     ANTHROPIC_MODEL: str = "claude-sonnet-5-5"
+    # Website orders (www.printxz.in): the website's API address and the shared key of its order feed.
+    WEBSITE_API_URL: str | None = None
+    BILLING_INTEGRATION_KEY: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[2] / ".env",

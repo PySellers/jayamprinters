@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Alert, Autocomplete, Box, Button, Checkbox, Chip, CircularProgress, Collapse, Dialog, DialogActions, DialogContent, DialogTitle,
@@ -105,6 +105,17 @@ function Section({ n, title, children }: { n: number; title: string; children: R
 const noAutofill = { autoComplete: 'off' } as const;
 const dateProps = { slotProps: { inputLabel: { shrink: true } } } as const;
 
+interface WebOrderPrefill {
+  id: string;
+  orderNumber: string;
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+  total: number;
+  items: string[];
+}
+
 // ---- component -----------------------------------------------------------------
 
 // The first line of the Billing Person Name list: opens the 'add a new person' window.
@@ -113,6 +124,9 @@ const isAdd = (o: unknown): o is typeof ADD_PERSON => typeof o === 'object' && o
 
 export default function QuickOrderForm() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // set by "Take order" on the Website Orders page
+  const webOrder = (location.state as { webOrder?: WebOrderPrefill } | null)?.webOrder ?? null;
   const queryClient = useQueryClient();
 
   const defaultsQuery = useQuery({ queryKey: ['billing-defaults'], queryFn: customersApi.billingDefaults });
@@ -264,6 +278,29 @@ export default function QuickOrderForm() {
     }
   }
 
+  // Fill the customer from the website order. A phone number we already know keeps the shop's saved details.
+  useEffect(() => {
+    if (!webOrder) return;
+    const digits = normalizePhone(webOrder.phone);
+    setLinked(null);
+    setBillingEdited(true);
+    setBillingName(webOrder.name);
+    setPhone(digits);
+    setEmail(webOrder.email);
+    setAddress(webOrder.address);
+    setMoreDetails(true);
+    if (!isValidPhone(digits)) return;
+    customersApi.search(digits).then((matches) => {
+      const exact = matches.find((m) => normalizePhone(m.phone ?? '') === digits);
+      if (!exact) return;
+      applyCustomer(exact);
+      if (!exact.address) setAddress(webOrder.address);
+      if (!exact.email) setEmail(webOrder.email);
+      setLookupNotice('This phone number belongs to an existing customer — saved details were loaded.');
+    }).catch(() => { /* the website details stay in the form */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [webOrder?.id]);
+
   // ---- validation ----
   const errors = useMemo(() => {
     const e: Partial<Record<FieldKey, string>> = {};
@@ -338,6 +375,7 @@ export default function QuickOrderForm() {
         deliveryDate,
         deliveryTime,
         ...(urgent ? { priority: 'urgent' } : {}),
+        ...(webOrder ? { webOrder: webOrder.id, webOrderNo: webOrder.orderNumber } : {}),
       });
       navigate(`/quotations/new?${params.toString()}`);
     },
@@ -381,6 +419,13 @@ export default function QuickOrderForm() {
           <Chip size="small" label={`${todayDateString()}  ·  ${orderTime}`} variant="outlined" sx={{ fontWeight: 600 }} />
         </Box>
       </Box>
+
+      {webOrder && (
+        <Alert severity="info" sx={{ mb: 1.5 }} onClose={() => navigate('/dashboard', { replace: true, state: null })} data-testid="web-order-banner">
+          <b>Website order {webOrder.orderNumber}</b> (₹{webOrder.total.toLocaleString('en-IN')}): {webOrder.items.join('; ')}.
+          {' '}Choose the service and the dates, then press Start.
+        </Alert>
+      )}
 
       {createOrderMutation.isError && (
         <Alert severity="error" sx={{ mb: 1.5 }}>

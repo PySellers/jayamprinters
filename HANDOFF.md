@@ -221,3 +221,15 @@ Excel export (`openpyxl`).
 5. Most categories still need real ₹ rates — still true, still the top priority.
 6. ~~`spec_notes` has no frontend input yet~~ — resolved (per Abi's later update; not independently
    re-verified this session).
+
+## Website Orders (orders from www.printxz.in)
+
+The billing menu "Website Orders" (`/website-orders`) reads the latest orders live from the website backend
+(`GET /api/integration/orders`, repo `Jayam-Printers-Website`). Only what staff did with each order is stored here (table
+`web_order_states`, migration `x4i6k8m0p2r3`). The ERP backend needs two settings; without them the page says it is not
+connected:
+
+- `WEBSITE_API_URL` - the website backend API, ending in `/api`
+- `BILLING_INTEGRATION_KEY` - the same secret value as on the website backend (Secret Manager `printxz-billing-integration-key`)
+
+Test: `backend/uat_tests/t_web_orders.py` (how to start the backend for it is written at the top of the file).

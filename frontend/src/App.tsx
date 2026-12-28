@@ -36,6 +36,7 @@ import WorkLog from './pages/WorkLog';
 import Profile from './pages/Profile';
 import Manual from './pages/Manual';
 import Contacts from './pages/Contacts';
+import WebsiteOrders from './pages/WebsiteOrders';
 import About from './pages/About';
 
 export default function App() {
@@ -63,6 +64,14 @@ export default function App() {
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="customers" element={<Customers />} />
+            <Route
+              path="website-orders"
+              element={
+                <ProtectedRoute roles={['admin', 'accounts', 'counter']}>
+                  <WebsiteOrders />
+                </ProtectedRoute>
+              }
+            />
             <Route path="quotations" element={<Quotations />} />
             <Route path="quotations/new" element={<QuotationCreate />} />
             <Route path="quotations/:id" element={<QuotationDetail />} />
