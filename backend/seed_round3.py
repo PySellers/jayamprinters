@@ -6,7 +6,7 @@ Sources: the client's printed price lists -- the Sri Jayam poster "Price List w.
 (boards, papers, stickers, stickers with scoring, lamination).
 
 What it sets up
-  * Xerox / Photocopy      rates as on the poster: A4 B/W Rs.2, A3 B/W Rs.4 / Rs.7, colour Rs.12 / Rs.23 (flat, no bulk break);
+  * Xerox      rates as on the poster: A4 B/W Rs.2, A3 B/W Rs.4 / Rs.7, colour Rs.12 / Rs.23 (flat, no bulk break);
                            the other sizes are scaled from those.
   * Printout               "2 to 3 prints" is Rs.10 for the lot: 2 prints = Rs.5 x 2, 3 prints = Rs.3.33 x 3.
   * Board & Paper Printing new service: 13x19 boards and papers, a "Master" rate for the 1st sheet and an
@@ -103,12 +103,12 @@ def slab(cat, lo, hi, label, order, incremental=False):
     return row
 
 
-# ---- 1. Xerox / Photocopy ------------------------------------------------------------------------------------
+# ---- 1. Xerox ------------------------------------------------------------------------------------
 def xerox():
-    cat = db.query(ProductCategory).filter_by(name="Xerox / Photocopy").first()
+    cat = db.query(ProductCategory).filter_by(name="Xerox").first()
     if not cat:
         return
-    prod = db.query(Product).filter_by(category_id=cat.id, name="Xerox / Photocopy").first()
+    prod = db.query(Product).filter_by(category_id=cat.id, name="Xerox").first()
     size_attr = db.query(Attribute).filter_by(category_id=cat.id, name="Paper Size").one()
     colour_attr = db.query(Attribute).filter_by(category_id=cat.id, name="Colour").one()
     side_attr = db.query(Attribute).filter_by(category_id=cat.id, name="Print Side").one()
@@ -125,7 +125,7 @@ def xerox():
     slabs = [s for s in slabs if s.min_quantity in (1, 51, 101, 501, 1001)]
     needed = {"A5", "B5", "A4", "Letter", "Legal / FS", "B4", "A3"}
     if prod is None or not needed <= set(size) or not {"Black & White", "Colour"} <= set(colour) or not {"Single Side", "Double Side"} <= set(side) or len(slabs) < 5:
-        print("Xerox / Photocopy: expected sizes / bands not found - skipped (run seed_xerox_complete.py first)")
+        print("Xerox: expected sizes / bands not found - skipped (run seed_xerox_complete.py first)")
         return
 
     def rate(sz, col, sd):

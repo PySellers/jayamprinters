@@ -1,5 +1,5 @@
 """
-Completes the "Xerox / Photocopy" service (client request, Oct 2026): every paper size,
+Completes the "Xerox" service (client request, Oct 2026): every paper size,
 black & white / colour, single / double side, paper GSM, and per-set binding, front
 sheets, lamination and punching.
 
@@ -29,7 +29,7 @@ from app.models.product import Product, ProductCategory
 from app.models.quantity_slab import QuantitySlab
 from app.utils.seed_helpers import get_or_create, get_or_create_option
 
-CATEGORY = "Xerox / Photocopy"
+CATEGORY = "Xerox"
 
 SIZES = ["A5", "B5", "A4", "Letter", "Legal / FS", "B4", "A3", "A2", "A1", "A0"]
 LARGE_FORMAT = {"A2", "A1", "A0"}  # plotter sizes: single side only
@@ -111,7 +111,7 @@ def main():
 
     # price grid -- create missing cells only
     slabs = db.query(QuantitySlab).filter_by(category_id=cat.id).order_by(QuantitySlab.min_quantity).all()
-    product = db.query(Product).filter_by(category_id=cat.id, name="Xerox / Photocopy").one()
+    product = db.query(Product).filter_by(category_id=cat.id, name="Xerox").one()
     existing = set()
     for cell in db.query(PriceMatrixCell).filter_by(product_id=product.id):
         existing.add((cell.quantity_slab_id, frozenset((o.attribute_id, o.attribute_option_id) for o in cell.options)))
@@ -156,7 +156,7 @@ def main():
         ensure_charge(name, ChargeType.percentage, pct, "Paper GSM")
 
     db.commit()
-    print("Xerox / Photocopy completed.")
+    print("Xerox completed.")
     print(f"  new paper sizes: {stats['sizes']}  |  new price cells: {stats['cells']}  |  new charges: {stats['charges']}"
           f"  |  flat binding charges made per-set: {stats['retyped']}")
 

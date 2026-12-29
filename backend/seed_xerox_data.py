@@ -1,5 +1,5 @@
 """
-Seeds a full Xerox / Photocopy billing catalog using the generic pricing engine
+Seeds a full Xerox billing catalog using the generic pricing engine
 (ProductCategory / Attribute / AttributeOption / QuantitySlab / ExtraCharge / Product /
 PriceMatrixCell) — no backend code changes needed, this is pure catalog data.
 
@@ -74,7 +74,7 @@ def main():
     created_counts = {"categories": 0, "attributes": 0, "options": 0, "slabs": 0, "extra_charges": 0, "products": 0, "cells": 0}
 
     # --- Category ---
-    category, created = get_or_create(ProductCategory, name="Xerox / Photocopy", defaults={"is_active": True})
+    category, created = get_or_create(ProductCategory, name="Xerox", defaults={"is_active": True})
     created_counts["categories"] += int(created)
 
     # --- Attributes + Options ---
@@ -141,7 +141,7 @@ def main():
 
     # --- Products ---
     xerox_product, created = get_or_create(
-        Product, name="Xerox / Photocopy", category_id=category.id,
+        Product, name="Xerox", category_id=category.id,
         defaults={"pricing_type": ProductPricingType.matrix, "is_active": True},
     )
     created_counts["products"] += int(created)
@@ -192,7 +192,7 @@ def main():
 
     db.commit()
 
-    print("Xerox / Photocopy catalog seeded successfully.")
+    print("Xerox catalog seeded successfully.")
     for key, count in created_counts.items():
         print(f"  {key}: {count} newly created")
 

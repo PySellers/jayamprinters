@@ -21,6 +21,7 @@ import type { Customer, CustomerInput } from '../types/customers';
 import EntitySelect from '../components/pickers/EntitySelect';
 import OrderLine from '../components/quotations/OrderLine';
 import { productCategoriesApi } from '../api/productsApi';
+import { useServiceOptions } from '../hooks/useServiceOptions';
 import CustomerHistoryPanel from '../components/quotations/CustomerHistoryPanel';
 import PricePanel from '../components/quotations/PricePanel';
 import PaymentDetailsFields, { detailsPayload, emptyPaymentDetails, type PaymentDetails } from '../components/PaymentDetailsFields';
@@ -66,6 +67,8 @@ export default function QuotationCreate() {
   const initialProductId = searchParams.get('productId');
   // Start New Order picks a service (category); the item/options are chosen on this screen.
   const serviceCategoryId = searchParams.get('categoryId') ? Number(searchParams.get('categoryId')) : null;
+  // Bill Book, Letter Pad, ... are chosen as services of their own: this is the one picked
+  const serviceDocumentId = searchParams.get('documentId') ? Number(searchParams.get('documentId')) : null;
   const initialProof1Date = searchParams.get('proof1Date');
   const initialProof1Time = searchParams.get('proof1Time');
   const initialProof2Date = searchParams.get('proof2Date');
@@ -162,6 +165,8 @@ export default function QuotationCreate() {
   const webOrdersQuery = useQuery({ queryKey: ['web-orders'], queryFn: webOrdersApi.list, enabled: Boolean(webOrderId) });
   const webOrderItems = webOrdersQuery.data?.orders.find((o) => o.id === webOrderId)?.items.map(webItemLine) ?? [];
   const serviceCategory = categoriesQuery.data?.find((c) => c.id === serviceCategoryId);
+  const { services } = useServiceOptions();
+  const serviceName = services.find((s) => s.documentOptionId != null && s.documentOptionId === serviceDocumentId)?.name ?? serviceCategory?.name;
 
   // ---- customer: pick an existing one OR type a brand-new name ----------------
   const [nameInput, setNameInput] = useState('');
@@ -571,7 +576,7 @@ export default function QuotationCreate() {
 
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap', mb: 2 }}>
             <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-              {serviceCategory ? `${serviceCategory.name} - items` : 'Line Items'}
+              {serviceName ? `${serviceName} - items` : 'Line Items'}
             </Typography>
             {user?.role === 'admin' ? (
               <Link
@@ -594,6 +599,7 @@ export default function QuotationCreate() {
               key={field.id}
               index={index}
               defaultServiceId={serviceCategoryId}
+              defaultDocumentId={serviceDocumentId}
               serviceFixed={index === 0 && serviceCategoryId != null}
               onRemove={() => remove(index)}
               canRemove={fields.length > 1}

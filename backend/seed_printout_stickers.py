@@ -4,8 +4,8 @@ New services requested by the client (Oct 2026): "Printout" and "Stickers".
 PRINTOUT follows the client's own price list ("Xerox options.jpeg", price list w.e.f. 01-05-2026):
   * A4 B/W laser printout - rate per page by number of pages, one side / front & back
   * A4 colour laser printout - normal / semi-solid / full-solid colours, mirror board, art board
-  * A3 xerox / printout (B/W and colour)
-  * ID-size copies (Aadhaar / DL / RC)
+  * A3 printout, black & white (A3 xerox is under the Xerox service)
+  * ID-size copies (Aadhaar / DL / RC) - a xerox copy, so it is moved to the Xerox service
   * scanning (up to A3) by number of pages
   * extra for executive bond paper, and Spiral / Comb (Wire-O) / Soft binding by thickness
 
@@ -26,6 +26,7 @@ from app.models.company import HsnCode
 from app.models.extra_charge import ChargeType, ExtraCharge
 from app.models.price_matrix import PriceMatrixCell, PriceMatrixCellOption
 from app.models.product import Product, ProductCategory, ProductPricingType
+from app.utils import xerox_printout_split
 from app.utils.seed_helpers import get_or_create, get_or_create_option, get_or_create_slab
 
 db = SessionLocal()
@@ -82,8 +83,6 @@ def seed_printout():
     cat = category("Printout", "998912")
     side_attr, side = ensure_attribute(cat, "Print Side", ["One Side", "Front & Back"], 1, required=True)
     colour_attr, colour = ensure_attribute(cat, "Colour / Paper Type", ["Normal Colour", "Semi Solid Colours", "Full Solid Colours", "Mirror Board", "Art Board 225-300"], 2)
-    a3_attr, a3 = ensure_attribute(cat, "A3 Type", ["BW Xerox", "BW Printout", "Colour Xerox"], 3)
-    id_attr, idt = ensure_attribute(cat, "ID Size Type", ["ID Colour Xerox", "ID BW Xerox"], 4)
 
     # --- A4 B/W laser printout: price per page by number of pages (one side, front & back) ---
     bw = ensure_product(cat, "A4 B/W Laser Printout", "A4 black & white laser printout - rate per page by number of pages")
@@ -106,13 +105,16 @@ def seed_printout():
         ensure_cell(colour_a4, flat, [(colour_attr.id, colour[name].id), (side_attr.id, side["One Side"].id)], one)
         if both is not None:
             ensure_cell(colour_a4, flat, [(colour_attr.id, colour[name].id), (side_attr.id, side["Front & Back"].id)], both)
-    a3_item = ensure_product(cat, "A3 Xerox / Printout", "A3 xerox and printout, black & white or colour - rate per page")
-    for name, one, both in [("BW Xerox", 4.0, 7.0), ("BW Printout", 7.0, 13.0), ("Colour Xerox", 12.0, 23.0)]:
-        ensure_cell(a3_item, flat, [(a3_attr.id, a3[name].id), (side_attr.id, side["One Side"].id)], one)
-        ensure_cell(a3_item, flat, [(a3_attr.id, a3[name].id), (side_attr.id, side["Front & Back"].id)], both)
-    id_item = ensure_product(cat, "ID Size Copy (Aadhaar / DL / RC)", "Aadhaar, driving licence, RC and any ID-size copy - choose Front & Back")
-    for name, both in [("ID Colour Xerox", 15.0), ("ID BW Xerox", 4.0)]:
-        ensure_cell(id_item, flat, [(id_attr.id, idt[name].id), (side_attr.id, side["Front & Back"].id)], both)
+    a3_item = ensure_product(cat, "A3 Printout", "A3 printout, black & white - rate per page (A3 xerox is under Xerox)")
+    ensure_cell(a3_item, flat, [(side_attr.id, side["One Side"].id)], 7.0)
+    ensure_cell(a3_item, flat, [(side_attr.id, side["Front & Back"].id)], 13.0)
+
+    # ID copies are xerox work: created here only when the shop does not have the item yet, then moved to Xerox (see main)
+    if db.query(Product).filter_by(name="ID Size Copy (Aadhaar / DL / RC)").first() is None:
+        id_attr, idt = ensure_attribute(cat, "ID Size Type", ["ID Colour Xerox", "ID BW Xerox"], 4)
+        id_item = ensure_product(cat, "ID Size Copy (Aadhaar / DL / RC)", "Aadhaar, driving licence, RC and any ID-size copy - choose Front & Back")
+        for name, both in [("ID Colour Xerox", 15.0), ("ID BW Xerox", 4.0)]:
+            ensure_cell(id_item, flat, [(id_attr.id, idt[name].id), (side_attr.id, side["Front & Back"].id)], both)
 
     # --- scanning up to A3 (the Print Side choice is not used: choose One Side) ---
     scan = ensure_product(cat, "Scanning (up to A3)", "Scanning per page, up to A3 size - choose One Side")
@@ -157,6 +159,8 @@ def seed_stickers():
 def main():
     seed_printout()
     seed_stickers()
+    db.flush()
+    xerox_printout_split.apply(db)
     db.commit()
     print(f"Printout and Stickers services ready: {made['products']} items, {made['cells']} price cells, {made['charges']} extra charges added.")
 

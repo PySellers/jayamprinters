@@ -41,7 +41,7 @@ def vc(qty=100):
 
 
 def xerox(qty=50):
-    return catalog.item("Xerox / Photocopy", "Xerox / Photocopy", qty, [("Paper Size", "A4"), ("Colour", "Black & White"), ("Print Side", "Single Side")])
+    return catalog.item("Xerox", "Xerox", qty, [("Paper Size", "A4"), ("Colour", "Black & White"), ("Print Side", "Single Side")])
 
 
 def bill(qty=500, copies="1+1"):
@@ -84,7 +84,7 @@ def run_all():
 
     # ================================================================== sub-categories, required extras
     def t():
-        cat = catalog.category("Xerox / Photocopy")
+        cat = catalog.category("Xerox")
         p = api("POST", "/products/", {"name": f"ZZ Sub item {TAG}", "category_id": cat["id"], "sub_category": f"ZZ Sub {TAG}", "pricing_type": "fixed", "fixed_price": 12, "is_active": False}, admin())
         expect_status(p, 200, 201)
         expect(p.data["sub_category"] == f"ZZ Sub {TAG}", p.data)
@@ -117,7 +117,7 @@ def run_all():
     run("R5S", M_SUB, "Binding extras are required choices, not tick boxes", "extras_required + 2 groups", t)
 
     def t():
-        cat = catalog.category("Xerox / Photocopy")
+        cat = catalog.category("Xerox")
         names = [x["name"] for x in api("GET", f"/extra-charges/?category_id={cat['id']}", token=admin()).data if x["group_name"] == "Binding"]
         expect(all(n in names for n in ("Rexine Binding", "Tape Binding", "Wiro Binding")), names)
         new = api("POST", "/extra-charges/", {"name": f"ZZ Binding {TAG}", "charge_type": "per_set", "amount": 33, "group_name": "Binding", "category_id": cat["id"]}, admin())

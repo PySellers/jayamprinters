@@ -175,7 +175,7 @@ def run_all():
 
     def t():
         sh = sheet(job["id"])
-        expect("Bill Book" in sh["job_name"] and "Bill Books" in sh["job_name"], sh["job_name"])
+        expect(sh["job_name"] == "Bill Book", sh["job_name"])
         expect(sh["party_name"].startswith("ZZTEST Round4") and sh["mobile"], (sh["party_name"], sh["mobile"]))
         expect(sh["size"] == "1/4", sh["size"])
         expect(sh["type_of_printing"] == ["Offset"], sh["type_of_printing"])
@@ -272,7 +272,7 @@ def run_all():
     run("R4J", M_SHT, "Reset the form to what the order says", "Typing discarded, order values back", t)
 
     def t():
-        q2, inv2, job2 = make_order(catalog.item("Xerox / Photocopy", "Xerox / Photocopy", 40, [("Paper Size", "A4"), ("Colour", "Colour"), ("Print Side", "Double Side")]))
+        q2, inv2, job2 = make_order(catalog.item("Xerox", "Xerox", 40, [("Paper Size", "A4"), ("Colour", "Colour"), ("Print Side", "Double Side")]))
         sh = sheet(job2["id"])
         expect(sh["type_of_printing"] == ["Xerox"], sh["type_of_printing"])
         expect(sh["size"] == "A4" and "Double Side" in sh["paper"][0]["printing"] and sh["paper"][0]["qty"] == "40", (sh["size"], sh["paper"][0]))

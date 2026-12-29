@@ -45,7 +45,7 @@ def rubber_stamp():
 
 
 def xerox_binding():
-    cat = db.query(ProductCategory).filter_by(name="Xerox / Photocopy").first()
+    cat = db.query(ProductCategory).filter_by(name="Xerox").first()
     if not cat:
         return
     for name in ("Rexine Binding", "Tape Binding", "Pin Binding"):

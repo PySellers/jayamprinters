@@ -131,10 +131,10 @@ export async function round11Tests(browser) {
     await page.getByTestId('order-line-1').waitFor();
     expect((await page.getByTestId('order-line-1').getAttribute('data-service')) === 'Visiting Card', 'an added item starts with the order\'s service');
     await page.getByTestId('line-service-1').getByRole('combobox').click();
-    await page.getByRole('option', { name: 'Xerox / Photocopy', exact: true }).click();
+    await page.getByRole('option', { name: 'Xerox', exact: true }).click();
     await page.waitForTimeout(800);
-    expect((await page.getByTestId('order-line-1').getAttribute('data-service')) === 'Xerox / Photocopy', 'service not switched');
-    await pickItem(page, 'Xerox / Photocopy');
+    expect((await page.getByTestId('order-line-1').getAttribute('data-service')) === 'Xerox', 'service not switched');
+    await pickItem(page, 'Xerox');
     const l1 = page.getByTestId('order-line-1');
     await pick(page, 'Paper Size', 'A4');
     await pick(page, 'Colour', 'Black & White');
@@ -151,7 +151,7 @@ export async function round11Tests(browser) {
     await page.getByRole('button', { name: /add line item/i }).click();
     await page.getByTestId('order-line-2').waitFor();
     await page.getByTestId('line-service-2').getByRole('combobox').click();
-    await page.getByRole('option', { name: 'Bill Books & Stationery', exact: true }).click();
+    await page.getByRole('option', { name: 'Bill Book', exact: true }).click();
     await page.waitForTimeout(1000);
     const t = await page.getByTestId('order-line-2').innerText();
     expect(/Document Type/i.test(t) || /Bill Book/i.test(t), 'the Bill Book guide is not shown: ' + t.slice(0, 200));

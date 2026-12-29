@@ -156,7 +156,7 @@ def main():
             fill_product(cat, product, attrs, slabs)
             set_minimum_quantity(cat, product, slabs)
             open_top_band(cat, product, slabs)
-    cat = db.query(ProductCategory).filter_by(name="Xerox / Photocopy").first()
+    cat = db.query(ProductCategory).filter_by(name="Xerox").first()
     if cat:
         for name, rate in XEROX_BINDING_RATES.items():
             charge = db.query(ExtraCharge).filter_by(category_id=cat.id, name=name).first()

@@ -21,6 +21,7 @@ try {
   if (all || which.includes('round9')) { const m = await import('./ui_round9.mjs'); await m.round9Tests(browser); }
   if (all || which.includes('round10')) { const m = await import('./ui_round10.mjs'); await m.round10Tests(browser); }
   if (all || which.includes('round11')) { const m = await import('./ui_round11.mjs'); await m.round11Tests(browser); }
+  if (all || which.includes('round12')) { const m = await import('./ui_round12.mjs'); await m.round12Tests(browser); }
   if (all || which.includes('enhancements')) { const m = await import('./ui_enhancements.mjs'); await m.enhancementTests(browser); }
 } finally {
   await browser.close();

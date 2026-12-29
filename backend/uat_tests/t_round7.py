@@ -141,7 +141,7 @@ def run_all():
     run("R7E", M_ENG, "The price parts add up to the line total; GST and discount are applied on top", "Parts = line; sub-total + GST = grand total", t)
 
     def t():
-        xerox = next(c for c in cats if c["name"] == "Xerox / Photocopy")
+        xerox = next(c for c in cats if c["name"] == "Xerox")
         charges = {c["name"]: c for c in get(f"/extra-charges/?category_id={xerox['id']}")}
         for name in ("Rexine Binding", "Tape Binding", "Pin Binding"):
             expect(charges[name]["amount"] > 0, f"{name} still at Rs.0")

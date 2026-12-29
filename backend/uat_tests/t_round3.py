@@ -82,7 +82,7 @@ def run_all():
     def t():
         out = []
         for qty in (1, 40, 300, 1500):
-            tot = total_of(catalog.item("Xerox / Photocopy", "Xerox / Photocopy", qty, [("Paper Size", "A4"), ("Colour", "Black & White"), ("Print Side", "Single Side")]))
+            tot = total_of(catalog.item("Xerox", "Xerox", qty, [("Paper Size", "A4"), ("Colour", "Black & White"), ("Print Side", "Single Side")]))
             expect(money(tot, 2.0 * qty), f"A4 B/W x{qty}: Rs{tot}")
             out.append(f"{qty} = Rs{tot:g}")
         return "Xerox B/W A4 is Rs2 a page at every quantity: " + ", ".join(out)
@@ -90,10 +90,10 @@ def run_all():
 
     def t():
         for side, rate in (("Single Side", 4.0), ("Double Side", 7.0)):
-            tot = total_of(catalog.item("Xerox / Photocopy", "Xerox / Photocopy", 10, [("Paper Size", "A3"), ("Colour", "Black & White"), ("Print Side", side)]))
+            tot = total_of(catalog.item("Xerox", "Xerox", 10, [("Paper Size", "A3"), ("Colour", "Black & White"), ("Print Side", side)]))
             expect(money(tot, rate * 10), f"A3 B/W {side}: Rs{tot}")
         for side, rate in (("Single Side", 12.0), ("Double Side", 23.0)):
-            tot = total_of(catalog.item("Xerox / Photocopy", "Xerox / Photocopy", 10, [("Paper Size", "A3"), ("Colour", "Colour"), ("Print Side", side)]))
+            tot = total_of(catalog.item("Xerox", "Xerox", 10, [("Paper Size", "A3"), ("Colour", "Colour"), ("Print Side", side)]))
             expect(money(tot, rate * 10), f"A3 colour {side}: Rs{tot}")
         return "A3 Xerox: B/W Rs4 / Rs7, colour Rs12 / Rs23 per page"
     run("R3P", M_PRICE, "Xerox A3 rates match the poster (B/W 4 / 7, colour 12 / 23)", "As on the poster", t)

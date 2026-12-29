@@ -1,6 +1,6 @@
 """Sri Jayam Printers' bills, drawn like the pre-printed bill books (all A4).
 
-* generate_gst_bill_pdf  -> the tax INVOICE (A4 portrait: HSN / SAC, CGST and SGST per line)
+* generate_gst_bill_pdf  -> the tax INVOICE (A4 portrait: HSN / SAC, CGST and SGST per line; totals and Paid only)
 * generate_cash_bill_pdf -> the CASH BILL (A4 landscape: Qty / Rate / Amount Rs. P., Total / Advance / Balance)
 
 The shop's own details (name, GSTIN, address, phones, bank) come from Company Details in the app; the customer's
@@ -173,6 +173,14 @@ def _particulars_lines(product: Optional[Product], item, font: str, size: float,
     return lines
 
 
+def _box(c, x, y, w, h):
+    """A plain white box with a border: everything below the items table, so a hand signature and seal stay clear."""
+    c.saveState()
+    c.setFillColor(colors.white)
+    c.rect(x, y, w, h, fill=1, stroke=1)
+    c.restoreState()
+
+
 def _draw_logo(c, x, y, w, h) -> bool:
     if os.path.exists(LOGO_PATH):
         c.drawImage(LOGO_PATH, x, y, width=w, height=h, preserveAspectRatio=True, anchor="sw", mask="auto")
@@ -239,7 +247,8 @@ GST_LINE_GAP_MM = 3.5      # between particulars lines
 GST_BODY_PT = 9.5          # numbers in the rows
 GST_PART_PT = 8.4          # particulars text
 GST_ROW_MM = 6.8           # a normal totals row
-GST_STRONG_ROW_MM = 10.5   # Grand TOTAL / Total Amount After Tax / Balance Due
+GST_STRONG_ROW_MM = 10.5   # Grand TOTAL / Total Amount After Tax
+GST_SIGN_MM = 18           # white strip under the totals for the signature
 
 
 def _gst_row(item, invoice, fallback_rate: float) -> dict:
@@ -287,7 +296,7 @@ def _gst_totals(invoice: Invoice) -> list[tuple[str, float, str]]:
     """(label, value, weight) for the totals box; weight is 'normal' or 'strong'."""
     discount = float(getattr(invoice, "discount_amount", 0.0) or 0.0)
     adjustment = float(getattr(invoice, "adjustment_amount", 0.0) or 0.0)
-    advance = float(invoice.amount_paid or 0.0)
+    paid = float(invoice.amount_paid or 0.0)
     totals = [("Grand TOTAL", invoice.grand_total, "strong")]
     if discount > 0:
         totals += [
@@ -301,8 +310,8 @@ def _gst_totals(invoice: Invoice) -> list[tuple[str, float, str]]:
     if abs(adjustment) > 0.004:
         totals.append(("Round off / Adjustment", adjustment, "normal"))
     totals.append(("Total Amount After Tax", invoice.grand_total, "strong"))
-    if advance > 0:
-        totals += [("Less: Advance Paid", -advance, "normal"), ("Balance Due", max(round(invoice.grand_total - advance, 2), 0.0), "strong")]
+    if paid > 0:
+        totals.append(("Paid", paid, "normal"))
     return totals
 
 
@@ -395,10 +404,9 @@ def _draw_gst_page(c, shop, invoice, customer, chunk, start_index, page_no, page
     head_h = 11 * mm
     body_top = table_top - head_h
     totals = _gst_totals(invoice)
-    advance = float(invoice.amount_paid or 0.0)
     heights = [(GST_STRONG_ROW_MM if kind == "strong" else GST_ROW_MM) * mm for _, _, kind in totals]
     totals_h = sum(heights)
-    footer_h = totals_h + 13 * mm
+    footer_h = totals_h + GST_SIGN_MM * mm
     footer_bottom = m + pad
     body_bottom = footer_bottom + footer_h
     row_h = (body_top - body_bottom) / GST_ROWS_PER_PAGE
@@ -466,11 +474,14 @@ def _draw_gst_page(c, shop, invoice, customer, chunk, start_index, page_no, page
         _fit(c, _money(row["total"]), xs[10] + 1 * mm, base, cols[10] - 2.5 * mm, "Helvetica-Bold", 10, "right")
 
     # ---- footer ------------------------------------------------------------
-    if page_count > 1:
-        c.setFillColor(GREY)
-        c.setFont("Helvetica", 7)
-        c.drawString(x0 + 2 * mm, footer_bottom + 2 * mm, f"Page {page_no} of {page_count}")
+    def page_number():
+        if page_count > 1:
+            c.setFillColor(GREY)
+            c.setFont("Helvetica", 7)
+            c.drawString(x0 + 2 * mm, footer_bottom + 2 * mm, f"Page {page_no} of {page_count}")
+
     if not is_last:
+        page_number()
         c.setFillColor(GREY)
         c.setFont("Helvetica-Oblique", 8)
         c.drawString(x0 + 2 * mm, footer_bottom + footer_h - 6 * mm, "Continued on next page...")
@@ -489,8 +500,8 @@ def _draw_gst_page(c, shop, invoice, customer, chunk, start_index, page_no, page
     rb_w = 90 * mm
     rb_x = x1 - rb_w
     f_top = footer_bottom + footer_h
-    c.setFillColor(colors.white)
-    _panel(c, x0, f_top - totals_h, rb_x - x0, totals_h)
+    _box(c, x0, footer_bottom, iw, footer_h - totals_h)  # signature strip
+    _box(c, x0, f_top - totals_h, rb_x - x0, totals_h)
     c.setFillColor(INK)
     c.setFont("Helvetica", 9)
     c.drawString(x0 + 2 * mm, f_top - 5.5 * mm, "Rupees Inwords :")
@@ -498,9 +509,6 @@ def _draw_gst_page(c, shop, invoice, customer, chunk, start_index, page_no, page
     for k, line in enumerate(simpleSplit(words, "Helvetica-BoldOblique", 10, rb_x - x0 - 6 * mm)[:3]):
         c.setFont("Helvetica-BoldOblique", 10)
         c.drawString(x0 + 3 * mm, f_top - 11.5 * mm - k * 4.8 * mm, line)
-    if advance > 0 and getattr(invoice, "pay_by_date", None) and invoice.grand_total - advance > 0.004:
-        c.setFont("Helvetica-Bold", 9)
-        c.drawString(x0 + 3 * mm, f_top - totals_h + 3 * mm, f"Balance to be paid by {invoice.pay_by_date.strftime('%d-%m-%Y')}")
 
     label_w = 58 * mm
     y_row = f_top
@@ -513,9 +521,8 @@ def _draw_gst_page(c, shop, invoice, customer, chunk, start_index, page_no, page
             c.rect(rb_x, y_row, rb_w, box_h, fill=1, stroke=1)
             c.line(rb_x + label_w, y_row, rb_x + label_w, y_row + box_h)
         else:
-            c.setFillColor(colors.white)
-            _panel(c, rb_x, y_row, label_w, box_h)
-            _panel(c, rb_x + label_w, y_row, rb_w - label_w, box_h)
+            _box(c, rb_x, y_row, label_w, box_h)
+            _box(c, rb_x + label_w, y_row, rb_w - label_w, box_h)
         c.setFillColor(colors.white if strong else INK)
         text_y = y_row + (box_h - (4.2 if strong else 3.2) * mm) / 2 + 0.2 * mm
         _fit(c, label, rb_x, text_y, label_w - 2.5 * mm, "Helvetica-Bold" if strong else "Helvetica", 11 if strong else 9, "right")
@@ -526,6 +533,7 @@ def _draw_gst_page(c, shop, invoice, customer, chunk, start_index, page_no, page
     c.drawRightString(x1 - 58 * mm, footer_bottom + 3 * mm, "FOR")
     c.setFillColor(BRAND_RED)
     _fit(c, shop.name, x1 - 56 * mm, footer_bottom + 3 * mm, 56 * mm, "Times-BoldItalic", 15)
+    page_number()
 
 
 # =============================================================================
@@ -583,10 +591,10 @@ def _draw_cash_page(c, shop, invoice, customer, chunk, start_index, page_no, pag
     _fit(c, f"GSTIN : {shop.gstin}", x0 + 3 * mm, top - 5 * mm, left_w - 6 * mm, "Helvetica-Bold", 8.5, "right")
     if shop.email:
         _fit(c, f"Email : {shop.email}", x0 + 3 * mm, top - 9.2 * mm, left_w - 6 * mm, "Helvetica", 7.5, "right")
-    _draw_name(c, shop, x0 + 4 * mm, top - 27.5 * mm, left_w * 0.72, 17.5 * mm)
+    _draw_name(c, shop, x0 + 4 * mm, top - 26 * mm, left_w * 0.72, 17.5 * mm)
     for i, line in enumerate(simpleSplit(shop.address, "Helvetica-Bold", 8, left_w - 8 * mm)[:2]):
         c.setFont("Helvetica-Bold", 8)
-        c.drawString(x0 + 4 * mm, top - 29.5 * mm - i * 3.4 * mm, line)
+        c.drawString(x0 + 4 * mm, top - 30.5 * mm - i * 3 * mm, line)
 
     c.setFillColor(BAND)
     c.rect(right_x, top - band_h, right_w, band_h, fill=1, stroke=1)
@@ -629,7 +637,7 @@ def _draw_cash_page(c, shop, invoice, customer, chunk, start_index, page_no, pag
     table_top = to_top - to_h - 2 * mm
     head_h = 9 * mm
     body_top = table_top - head_h
-    bottom_block_h = 15 * mm
+    bottom_block_h = 18 * mm
     discount = float(getattr(invoice, "discount_amount", 0.0) or 0.0)
     adjustment = float(getattr(invoice, "adjustment_amount", 0.0) or 0.0)
     n_total_rows = 3 + (2 if discount > 0 else 0) + (1 if abs(adjustment) > 0.004 else 0)
@@ -703,8 +711,7 @@ def _draw_cash_page(c, shop, invoice, customer, chunk, start_index, page_no, pag
     total = invoice.subtotal - discount + adjustment
     advance = invoice.amount_paid or 0.0
     balance = max(total - advance, 0.0)
-    c.setFillColor(colors.white)
-    _panel(c, x0, body_bottom - totals_h, xs[2] - x0, totals_h)
+    _box(c, x0, body_bottom - totals_h, xs[2] - x0, totals_h)
     rows = [("Total", total, True), ("Advance", advance, False), ("Balance", balance, True)]
     if abs(adjustment) > 0.004:
         rows = [("Round off / Adjustment", adjustment, False)] + rows
@@ -712,10 +719,9 @@ def _draw_cash_page(c, shop, invoice, customer, chunk, start_index, page_no, pag
         rows = [("Sub Total", invoice.subtotal, False), (_discount_label(invoice).replace("Less: ", "Less "), -discount, False)] + rows
     for i, (label, value, bold) in enumerate(rows):
         y_row = body_bottom - (i + 1) * box_h
-        c.setFillColor(colors.white)
-        _panel(c, xs[2], y_row, xs[4] - xs[2], box_h)
-        _panel(c, xs[4], y_row, rs_w, box_h)
-        _panel(c, xs[4] + rs_w, y_row, cols[4] - rs_w, box_h)
+        _box(c, xs[2], y_row, xs[4] - xs[2], box_h)
+        _box(c, xs[4], y_row, rs_w, box_h)
+        _box(c, xs[4] + rs_w, y_row, cols[4] - rs_w, box_h)
         c.setFillColor(INK)
         font = "Helvetica-Bold" if bold else "Helvetica"
         _fit(c, label, xs[2], y_row + 2.5 * mm, xs[4] - xs[2] - 4 * mm, font, 10, "right")
@@ -724,9 +730,8 @@ def _draw_cash_page(c, shop, invoice, customer, chunk, start_index, page_no, pag
         _fit(c, p, xs[4] + rs_w, y_row + 2.5 * mm, cols[4] - rs_w, font, 9.5, "center")
 
     bb_top = bottom_y + bottom_block_h
-    c.setFillColor(colors.white)
-    _panel(c, x0, bottom_y, left_w, bottom_block_h)
-    _panel(c, right_x, bottom_y, right_w, bottom_block_h)
+    _box(c, x0, bottom_y, left_w, bottom_block_h)
+    _box(c, right_x, bottom_y, right_w, bottom_block_h)
     c.setFillColor(INK)
     c.setFont("Helvetica", 8)
     c.drawString(x0 + 3 * mm, bb_top - 5 * mm, "Rupees")
@@ -739,6 +744,6 @@ def _draw_cash_page(c, shop, invoice, customer, chunk, start_index, page_no, pag
         c.setFillColor(INK)
         c.drawString(x0 + 3 * mm, bottom_y + 2.5 * mm, f"Balance to be paid by {invoice.pay_by_date.strftime('%d-%m-%Y')}")
     c.setFont("Helvetica-Bold", 8.5)
-    c.drawString(right_x + 3 * mm, bottom_y + 5.5 * mm, "For")
+    c.drawString(right_x + 3 * mm, bottom_y + 3 * mm, "For")
     c.setFillColor(BRAND_RED)
-    _fit(c, shop.name, right_x + 11 * mm, bottom_y + 5.5 * mm, right_w - 14 * mm, "Times-BoldItalic", 13)
+    _fit(c, shop.name, right_x + 11 * mm, bottom_y + 3 * mm, right_w - 14 * mm, "Times-BoldItalic", 13)

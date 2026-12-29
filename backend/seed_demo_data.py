@@ -8,7 +8,7 @@ record_payment) so totals/tax/status transitions are computed exactly the way
 a real bill would be -- this isn't hand-rolled fake numbers.
 
 Only uses products that already have real (non-zero) pricing entered
--- Xerox/Photocopy and Rubber Stamp -- so the demo shows real computed
+-- Xerox and Rubber Stamp -- so the demo shows real computed
 totals, not the ₹0 placeholders most of the rest of the catalog still has.
 
 Not idempotent by design (re-running adds another round of demo data) --
@@ -63,7 +63,7 @@ def main():
     db.commit()
     print(f"  {len(customers)} customers created")
 
-    xerox = db.query(Product).filter_by(name="Xerox / Photocopy").first()
+    xerox = db.query(Product).filter_by(name="Xerox").first()
     stamp_a1 = db.query(Product).filter_by(name="Polymer Stamp A1 (25x8mm)").first()
     stamp_b2 = db.query(Product).filter_by(name="Polymer Stamp B2 (70x16mm)").first()
 
@@ -87,9 +87,9 @@ def main():
         [QuotationItemCreate(
             product_id=xerox.id, quantity=200,
             selected_options=[
-                opt("Xerox / Photocopy", "Paper Size", "A4"),
-                opt("Xerox / Photocopy", "Colour", "Black & White"),
-                opt("Xerox / Photocopy", "Print Side", "Double Side"),
+                opt("Xerox", "Paper Size", "A4"),
+                opt("Xerox", "Colour", "Black & White"),
+                opt("Xerox", "Print Side", "Double Side"),
             ],
         )],
     )
@@ -114,9 +114,9 @@ def main():
         [QuotationItemCreate(
             product_id=xerox.id, quantity=30,
             selected_options=[
-                opt("Xerox / Photocopy", "Paper Size", "A3"),
-                opt("Xerox / Photocopy", "Colour", "Colour"),
-                opt("Xerox / Photocopy", "Print Side", "Single Side"),
+                opt("Xerox", "Paper Size", "A3"),
+                opt("Xerox", "Colour", "Colour"),
+                opt("Xerox", "Print Side", "Single Side"),
             ],
         )],
     )
@@ -135,9 +135,9 @@ def main():
             QuotationItemCreate(
                 product_id=xerox.id, quantity=100,
                 selected_options=[
-                    opt("Xerox / Photocopy", "Paper Size", "A4"),
-                    opt("Xerox / Photocopy", "Colour", "Black & White"),
-                    opt("Xerox / Photocopy", "Print Side", "Single Side"),
+                    opt("Xerox", "Paper Size", "A4"),
+                    opt("Xerox", "Colour", "Black & White"),
+                    opt("Xerox", "Print Side", "Single Side"),
                 ],
             ),
             QuotationItemCreate(product_id=stamp_a1.id, quantity=10, selected_options=[]),

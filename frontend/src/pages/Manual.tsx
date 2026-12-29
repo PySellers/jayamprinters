@@ -36,7 +36,7 @@ const SECTIONS: Section[] = [
       {
         head: 'Live Jobs',
         items: [
-          'The board is grouped by service: every service that has jobs (Bill Books & Stationery, Xerox / Photocopy, Visiting Card, Binding Services ...) has its own titled section, and a service with no jobs is not shown. The title says how many jobs there are and how many are urgent or overdue; the sections with urgent or overdue work come first.',
+          'The board is grouped by service: every service that has jobs (Bill Books & Stationery, Xerox, Printout, Visiting Card, Binding Services ...) has its own titled section, and a service with no jobs is not shown. The title says how many jobs there are and how many are urgent or overdue; the sections with urgent or overdue work come first.',
           'Inside a section the jobs are in today\'s priority order: urgent first, then overdue, then the rest by due date. Click a section title to fold or open it, press "Fold all" / "Open all", or press a service button above the list to jump to that section.',
           'Click any job to open its tracking page.',
           'Urgent jobs are red and bold with an URGENT tag, and are listed first. Overdue jobs show OVERDUE in red.',
@@ -167,7 +167,7 @@ const SECTIONS: Section[] = [
           'The paper (paper name, board, GSM, paper size) is asked first, before colour, sides and finishing.',
           'Services with sub-categories (for example Rubber Stamp) ask the Sub-category first and then the size. The Admin manages them under Pricing Setup > Items & Sub-categories.',
           'Binding Services (and visiting cards) have required extras: for each one choose None, one of the options, or Custom to type your own. Binding options can be added by the Admin in Pricing Setup > Extra Charges (pick the section, for example Binding, and add the option).',
-          'Advance received: type the amount, how it was paid (cash, UPI, bank transfer, card) and for UPI / bank the id or reference and a photo of the receipt. The invoice and the bills show Advance and Balance.',
+          'Advance received: type the amount, how it was paid (cash, UPI, bank transfer, card) and for UPI / bank the id or reference and a photo of the receipt. The cash bill shows Advance and Balance; a GST bill shows the total and Paid.',
           '"Balance will be paid by": if the customer pays the rest later, choose the day. On that day the Dashboard lists it under Payments due with a Remind button (WhatsApp message with the amount). You can also set or clear the day on the invoice page.',
           'Below the Generate button you see the customer\'s earlier orders, one line each (date, bill, item, quantity, amount, balance) and a short summary - use it to give regular customers a better discount.',
         ],
@@ -271,6 +271,29 @@ const SECTIONS: Section[] = [
           'The paper job card now shows every option of the order (for example the finish / lamination of a visiting card) in its Remarks.',
           'A proof added or moved after the delivery date moves the delivery date to that day.',
           'The invoice rows read like the bill ("Bill Book - 1/4 ...", not "Sheet Printing"), the invoice page shows the HSN / SAC, and the A4 invoice prints on Sri Jayam\'s own bill: the GST invoice with HSN, CGST and SGST (or the cash bill).',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'v17', title: '12c. New in version 1.7', who: 'Everyone',
+    steps: [
+      {
+        head: 'Taking an order',
+        items: [
+          'Customer Name fills in with the Billing Person Name; change it if the bill needs another name.',
+          'The WhatsApp number fills in with the phone number and "Same WhatsApp number" is ticked. Type a different number to change it.',
+          'Xerox and Printout are two separate services. ID Size Copy and Passport Size Photo Copy are under Xerox; laser printouts, A3 Printout and Scanning are under Printout.',
+          'Bill Book, Letter Pad, Delivery Challan, Gate Pass, Cash Voucher and the other stationery each have their own service button. They share one price list under "Bill Books & Stationery" in Pricing Setup.',
+          'Xerox and Printout: drop-downs that do not decide the price start at "Nil" (for example colour on a black & white printout, and Binding). Leave Nil when nothing is wanted.',
+          'Printing colour offers Multicolor, Cyan, Yellow, Black, Blue, Royal, Magenta and Custom.',
+        ],
+      },
+      {
+        head: 'Bills',
+        items: [
+          'A GST bill shows the total and the amount Paid - no Advance or Balance lines. The cash (non-GST) bill shows Total, Advance and Balance.',
+          'The part below the bill table (amount in words and For Sri Jayam Printers) is white, so a hand signature is clear.',
         ],
       },
     ],
