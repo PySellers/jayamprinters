@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Box, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { productsApi, productCategoriesApi } from '../../api/productsApi';
+import { useServiceOptions } from '../../hooks/useServiceOptions';
 import type { QuotationCreateInput, QuotationPreviewItem } from '../../types/quotations';
 import EntitySelect from '../pickers/EntitySelect';
 import BillBookWizard from './BillBookWizard';
@@ -14,6 +15,8 @@ interface Props {
   index: number;
   /** The service chosen on the Dashboard (the first line); added lines start with the same service and can switch to another. */
   defaultServiceId: number | null;
+  /** The document (Bill Book, Letter Pad ...) when the service chosen on the Dashboard is one of those. */
+  defaultDocumentId?: number | null;
   onRemove: () => void;
   canRemove: boolean;
   previewItem?: QuotationPreviewItem;
@@ -28,7 +31,7 @@ interface Props {
  * line starts with the order's service and can be switched to any other service, so one order (one invoice) can carry the
  * different jobs of the same customer and each job still gets its own job card.
  */
-export default function OrderLine({ index, defaultServiceId, onRemove, canRemove, previewItem, showErrors, serviceFixed }: Props) {
+export default function OrderLine({ index, defaultServiceId, defaultDocumentId = null, onRemove, canRemove, previewItem, showErrors, serviceFixed }: Props) {
   const { control, setValue } = useFormContext<QuotationCreateInput>();
   const productId = useWatch({ control, name: `items.${index}.product_id` });
   const categoriesQuery = useQuery({ queryKey: ['product-categories'], queryFn: productCategoriesApi.list });
@@ -41,6 +44,12 @@ export default function OrderLine({ index, defaultServiceId, onRemove, canRemove
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product?.category_id]);
 
+  const { services } = useServiceOptions();
+  const selected = useWatch({ control, name: `items.${index}.selected_options` });
+  const [documentId, setDocumentId] = useState<number | null>(defaultDocumentId);
+  const entry = services.find((s) => s.categoryId === serviceId && s.documentOptionId != null
+    && (selected ?? []).some((o) => o.attribute_option_id === s.documentOptionId))
+    ?? services.find((s) => s.categoryId === serviceId && s.documentOptionId === documentId);
   const category = (categoriesQuery.data ?? []).find((c) => c.id === serviceId);
   const isBillBook = category?.guided_flow === 'bill_book';
   const itemsOfService = (productsQuery.data ?? []).filter((p) => p.is_active && p.category_id === serviceId);
@@ -51,13 +60,15 @@ export default function OrderLine({ index, defaultServiceId, onRemove, canRemove
   }, [isBillBook, itemsOfService.length, productId]);
 
   const changeService = (id: number | null) => {
-    setServiceId(id);
+    const next = services.find((s) => s.id === id);
+    setServiceId(next?.categoryId ?? null);
+    setDocumentId(next?.documentOptionId ?? null);
     setValue(`items.${index}`, { product_id: 0, quantity: 1, selected_options: [], extra_charge_ids: [] }, { shouldDirty: true });
   };
 
   const showHeader = !serviceFixed;
   return (
-    <Box data-testid={`order-line-${index}`} data-service={category?.name ?? ''}>
+    <Box data-testid={`order-line-${index}`} data-service={entry?.name ?? category?.name ?? ''}>
       {(showHeader || canRemove) && (
         <Paper variant="outlined" sx={{ p: 1.5, mb: 1, borderRadius: 2, bgcolor: '#f7f8ff' }}>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
@@ -65,12 +76,13 @@ export default function OrderLine({ index, defaultServiceId, onRemove, canRemove
             {showHeader && (
               <Box sx={{ flexGrow: 1, maxWidth: 360 }} data-testid={`line-service-${index}`}>
                 <EntitySelect
+                  key={services.length}
                   label="Service for this item"
                   mode="list"
-                  queryKey={`line-service-${index}`}
-                  fetchOptions={async () => (await productCategoriesApi.list()).filter((c) => c.is_active)}
-                  getOptionLabel={(c) => c.name}
-                  value={serviceId}
+                  queryKey={`line-service-${index}-${services.map((s) => s.id).join('.')}`}
+                  fetchOptions={async () => services}
+                  getOptionLabel={(s) => s.name}
+                  value={entry?.id ?? serviceId}
                   onChange={changeService}
                 />
               </Box>
@@ -92,7 +104,7 @@ export default function OrderLine({ index, defaultServiceId, onRemove, canRemove
       )}
       {serviceId != null && category && productsQuery.isSuccess && (
         isBillBook ? (
-          <BillBookWizard key={`${index}-${serviceId}`} index={index} categoryId={serviceId} />
+          <BillBookWizard key={`${index}-${serviceId}-${documentId ?? ''}`} index={index} categoryId={serviceId} documentOptionId={documentId} />
         ) : !productId && itemsOfService.length > 1 ? (
           <ServiceItemPicker
             key={`${index}-${serviceId}`}

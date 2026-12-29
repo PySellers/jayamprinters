@@ -110,7 +110,7 @@ def run_all():
 
     # ================================================================== 3) several jobs, one invoice
     def t():
-        xer = catalog.item("Xerox / Photocopy", "Xerox / Photocopy", 100, [("Paper Size", "A4"), ("Colour", "Black & White"), ("Print Side", "Single Side")])
+        xer = catalog.item("Xerox", "Xerox", 100, [("Paper Size", "A4"), ("Colour", "Black & White"), ("Print Side", "Single Side")])
         q = api("POST", "/quotations/", dict(customer_id=cust["id"], with_gst=True, is_order=True, items=[vc(100), xer, bill_book(200)], proof1_date=iso(1), delivery_date=iso(3)), admin())
         expect_status(q, 200, 201)
         expect_status(api("POST", f"/quotations/{q.data['id']}/convert", token=admin()), 200, 201)
@@ -295,7 +295,7 @@ def run_all():
             "which roles can use credit debit and edit invoice": ("Credit / Debit", "/users"),
             "can the staff login see money in outsource": ("Outsource", "/outsource"),
             "how do I place an order step by step": ("Generate Invoice", "/dashboard"),
-            "which version is this": ("1.6.0", "/about"),
+            "which version is this": ("1.7.0", "/about"),
         }
         bad = []
         for q, (word, link) in cases.items():

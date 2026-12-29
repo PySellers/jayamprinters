@@ -65,7 +65,7 @@ SERVICE_STEPS = {
     "Rubber Stamp": [_D, _A, ("Stamp making (outside)", "outsource", "printing", "Outside Vendor"), _H],
     "Digital Banner": [_D, _A, _P, ("Hemming & eyelets", "internal", "binding", "Finishing & Binding"), _H],
     "Binding Services": [("Binding", "internal", "binding", "Finishing & Binding"), _H],
-    "Xerox / Photocopy": [("Xerox", "internal", "printing", "Xerox Counter"), ("Binding", "internal", "binding", "Finishing & Binding"), _H],
+    "Xerox": [("Xerox", "internal", "printing", "Xerox Counter"), ("Binding", "internal", "binding", "Finishing & Binding"), _H],
     "Printout": [("Printout", "internal", "printing", "Xerox Counter"), _H],
     "Stickers": [_D, _P, ("Cutting", "internal", "binding", "Finishing & Binding"), _H],
 }

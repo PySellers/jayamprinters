@@ -233,3 +233,16 @@ connected:
 - `BILLING_INTEGRATION_KEY` - the same secret value as on the website backend (Secret Manager `printxz-billing-integration-key`)
 
 Test: `backend/uat_tests/t_web_orders.py` (how to start the backend for it is written at the top of the file).
+
+## Version 1.7 - Xerox / Printout split, stationery buttons, bill changes
+
+- **Run the migration** `y5j7l9n1q3s4` after deploying (`alembic upgrade head`). It calls
+  `app/utils/xerox_printout_split.py` (safe to run again): renames "Xerox / Photocopy" to "Xerox", moves ID Size Copy to
+  Xerox, renames "A3 Xerox / Printout" to "A3 Printout".
+- Stationery buttons are made in the browser (`frontend/src/hooks/useServiceOptions.ts`): one button per "Document Type"
+  option of the `bill_book` category. There is still one category and one price list.
+- "Nil" on Xerox / Printout drop-downs is a screen default only (`QuotationLineItem.tsx`, `ChargeGroupPicker.tsx`);
+  nothing is stored for it. It is offered for drop-downs that are not required and not part of the price.
+- GST bills and GST thermal receipts have no Advance / Balance lines (`bill_pdf_service.py`, `pdf_service.py`).
+- Printing colours are the `PRINT_COLOURS` list in `BillBookWizard.tsx`.
+- Tests: `backend/uat_tests/t_round12.py`, `ui_round12.mjs`.

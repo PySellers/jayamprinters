@@ -34,7 +34,7 @@ PAPER_LABELS = {"range": "Range", "kgs": "K.gs", "colour": "Colour", "qty": "Qty
 def sheet_profile(service: str, copy_count: int = 0) -> Dict[str, Any]:
     """Which parts of the paper job card matter for this service. Everything else is left off the form and the print,
     so a Xerox job does not carry offset ink colours, margins, proofs or 1st/2nd copy rows."""
-    if service == "Xerox / Photocopy":
+    if service == "Xerox":
         kind = "xerox"
     elif service == "Printout":
         kind = "printout"
@@ -87,7 +87,7 @@ def _first(specs: Dict[str, str], names) -> str:
 
 def _type_of_printing(service: str, specs: Dict[str, str]) -> List[str]:
     colour = (specs.get("Colour") or specs.get("Colour / Paper Type") or "").lower()
-    if service == "Xerox / Photocopy":
+    if service == "Xerox":
         return ["Xerox"]
     if service == "Printout":
         return ["Colour Printout"] if ("colour" in colour and "black" not in colour) or "photo" in colour else ["B/W Printout"]
@@ -107,6 +107,9 @@ def _ink_colours(notes_text: str, ink_attribute: str) -> List[str]:
     """The printing colour(s) named in the order ("Printing colour: Black") that match a box on the form."""
     found = re.search(r"printing colou?r\s*:\s*([^|;\n]+)", notes_text, re.I)
     text = (found.group(1) if found else "") or ("Black" if "black" in ink_attribute.lower() else "")
+    # the order form says "Royal" and "Magenta"; the printed job card has them as "Royal Blue" and "Mejentha"
+    said = {w.strip().lower() for w in re.split(r"[,+/&]| and ", text)}
+    text = ", ".join([text] + [box for word, box in (("royal", "Royal Blue"), ("magenta", "Mejentha")) if word in said])
     return [o for o in INK_OPTIONS if o.lower() in text.lower()]
 
 
@@ -191,7 +194,7 @@ def prefilled_sheet(db: Session, job: JobCard) -> Dict[str, Any]:
     doc_type = specs.get("Document Type", "")
     job_name = service
     if doc_type:
-        job_name = f"{service} - {doc_type}" if service else doc_type
+        job_name = doc_type  # Letter Pad, Bill Book, ... are ordered as services of their own
     elif item_name and item_name != service and not item_name.startswith("Sheet Printing"):
         job_name = f"{service} - {item_name}" if service else item_name
     size = _first(specs, SIZE_ATTRIBUTES)

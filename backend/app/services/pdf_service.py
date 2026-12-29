@@ -318,7 +318,8 @@ def generate_invoice_thermal_pdf(
         *([["Round off", f"{invoice.adjustment_amount:+.2f}"]] if abs(getattr(invoice, "adjustment_amount", 0) or 0) > 0.004 else []),
         ["GRAND TOTAL", f"Rs.{invoice.grand_total:.2f}"],
         ["Paid", f"Rs.{invoice.amount_paid:.2f}"],
-        ["Balance", f"Rs.{invoice.grand_total - invoice.amount_paid:.2f}"],
+        # a GST bill shows the total and what was paid; the balance line is for the non-GST bill only
+        *([] if invoice.with_gst else [["Balance", f"Rs.{invoice.grand_total - invoice.amount_paid:.2f}"]]),
     ]
     totals_table = Table(
         [[Paragraph(l, small_bold if l == "GRAND TOTAL" else small),

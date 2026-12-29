@@ -280,6 +280,7 @@ export async function workflowTests(browser) {
     expect(/Design \/ DTP/.test(await r.innerText()) && /0\/5 steps/.test(await r.innerText()), 'row: ' + (await r.innerText()).replace(/\s+/g, ' '));
     await r.getByRole('button', { name: 'Track job' }).click();
     await page.waitForURL(/\/track$/, { timeout: 8000 });
+    await page.getByText(/steps done/).first().waitFor({ timeout: 20000 }); // the list stays on screen until the job itself has loaded
     await page.getByText(job3.job_number).first().waitFor({ timeout: 10000 });
     expect((await bodyText(page)).includes(job3.job_number), 'tracking page did not open: expected ' + job3.job_number + ' on ' + page.url());
     await go(page, `/job-cards/${job3.id}`);

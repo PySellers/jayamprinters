@@ -124,8 +124,8 @@ export async function round5Tests(browser) {
   }, ap, aprob);
 
   await run('UI-R5O', M3, 'The paper is asked first, before colour and sides (Xerox, Bill Book)', 'Paper field comes first in the options', async () => {
-    await go(ap, orderUrl('Xerox / Photocopy'));
-    await pickItem(ap, 'Xerox / Photocopy');
+    await go(ap, orderUrl('Xerox'));
+    await pickItem(ap, 'Xerox');
     await ap.getByLabel(/^Paper Size/).first().waitFor({ timeout: 8000 });
     const order = await ap.locator('label.MuiInputLabel-root').allInnerTexts();
     const names = order.map((t) => t.replace(/\s*\*$/, '').trim());
@@ -281,7 +281,7 @@ export async function round5Tests(browser) {
     await api('DELETE', `/inventory/${empty.id}`);
   }, ap, aprob);
 
-  const xer = await mkOrder('Xerox / Photocopy', 'Xerox / Photocopy', 50, [['Paper Size', 'A4'], ['Colour', 'Black & White'], ['Print Side', 'Single Side']]);
+  const xer = await mkOrder('Xerox', 'Xerox', 50, [['Paper Size', 'A4'], ['Colour', 'Black & White'], ['Print Side', 'Single Side']]);
   const bill = await mkOrder('Bill Books & Stationery', 'Sheet Printing - 1/4', 300, [['Document Type', 'Bill Book'], ['Paper Name', 'Excel Bond'], ['Paper/GSM Type', '80 GSM'], ['Copies per Set', '1+1']]);
   await run('UI-R5T', M6, 'A job uses stock from its job card: the quantity comes off the stock and goes back when removed', 'Stock down, then up', async () => {
     const item = (await api('POST', '/inventory/', { name: `${U} Sheets`, unit: 'sheets', current_qty: 500, reorder_threshold: 10 })).data;

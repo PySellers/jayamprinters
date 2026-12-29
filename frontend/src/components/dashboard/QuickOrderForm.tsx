@@ -12,10 +12,9 @@ import PriorityHighIcon from '@mui/icons-material/PriorityHigh';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { customersApi } from '../../api/customersApi';
 import { taxesApi } from '../../api/taxesApi';
-import { productCategoriesApi } from '../../api/productsApi';
+import { useServiceOptions, type ServiceOption } from '../../hooks/useServiceOptions';
 import { getErrorMessage } from '../../utils/api';
 import type { Customer } from '../../types/customers';
-import type { ProductCategory } from '../../types/products';
 
 // ---- helpers -------------------------------------------------------------------
 
@@ -131,18 +130,21 @@ export default function QuickOrderForm() {
 
   const defaultsQuery = useQuery({ queryKey: ['billing-defaults'], queryFn: customersApi.billingDefaults });
   const taxesQuery = useQuery({ queryKey: ['taxes'], queryFn: taxesApi.list });
-  const categoriesQuery = useQuery({ queryKey: ['product-categories'], queryFn: productCategoriesApi.list });
-  const services = useMemo(() => (categoriesQuery.data ?? []).filter((c) => c.is_active), [categoriesQuery.data]);
+  const { services, isLoading: servicesLoading } = useServiceOptions();
   const gstRate = (taxesQuery.data ?? []).find((t) => t.is_default && t.is_active)?.rate_percent ?? 18;
 
   const [orderTime, setOrderTime] = useState(nowTimeString());
   const [linked, setLinked] = useState<Customer | null>(null);
   const [billingName, setBillingName] = useState('');
   const [billingEdited, setBillingEdited] = useState(false);
-  const [customerName, setCustomerName] = useState('');
+  // Customer Name follows the Billing Person Name until it is typed (or a saved customer has a different one).
+  const [customerTyped, setCustomerTyped] = useState<string | null>(null);
+  const customerName = customerTyped ?? billingName;
   const [phone, setPhone] = useState('');
-  const [whatsapp, setWhatsapp] = useState('');
-  const [sameWhatsapp, setSameWhatsapp] = useState(false);
+  // WhatsApp follows the phone number while "same as phone" is ticked, which it is unless a different number is entered.
+  const [whatsappTyped, setWhatsappTyped] = useState('');
+  const [sameWhatsapp, setSameWhatsapp] = useState(true);
+  const whatsapp = sameWhatsapp ? phone : whatsappTyped;
   const [email, setEmail] = useState('');
   const [gstin, setGstin] = useState('');
   const [address, setAddress] = useState('');
@@ -157,7 +159,7 @@ export default function QuickOrderForm() {
   const [deliveryDate, setDeliveryDate] = useState(proofSlot.date);
   const [deliveryTouched, setDeliveryTouched] = useState(false);
   const [deliveryTime, setDeliveryTime] = useState('');
-  const [service, setService] = useState<ProductCategory | null>(null);
+  const [service, setService] = useState<ServiceOption | null>(null);
   const [serviceFilter, setServiceFilter] = useState('');
   const [urgent, setUrgent] = useState(false);
   const [moreDetails, setMoreDetails] = useState(false);
@@ -185,10 +187,6 @@ export default function QuickOrderForm() {
   useEffect(() => {
     if (nextPerson && !billingEdited && !linked) setBillingName(nextPerson);
   }, [nextPerson, billingEdited, linked]);
-
-  useEffect(() => {
-    if (sameWhatsapp) setWhatsapp(phone);
-  }, [sameWhatsapp, phone]);
 
   // ---- customer lookup for the billing-name dropdown ----
   // The Billing Person Name drop-down lists every saved name (A to Z); typing narrows it down.
@@ -234,15 +232,24 @@ export default function QuickOrderForm() {
     },
   });
 
+  // A saved customer keeps their own name; one who is billed under that same name follows the Billing Person Name.
+  const ownName = (c: Customer) => (c.billing_person_name && c.name === c.billing_person_name ? null : c.name);
+
   function applyCustomer(c: Customer, onlyEmpty = false) {
     const fill = (current: string, incoming: string | null | undefined) =>
       onlyEmpty && current ? current : (incoming ?? '');
     setLinked(c);
     setBillingEdited(true);
     setBillingName(onlyEmpty && billingEdited && billingName ? billingName : c.billing_person_name || c.name);
-    setCustomerName(fill(customerName, c.name && c.name !== (c.billing_person_name || '') ? c.name : ''));
+    if (!onlyEmpty || !customerTyped) setCustomerTyped(ownName(c));
     setPhone(fill(phone, c.phone));
-    setWhatsapp(fill(whatsapp, c.whatsapp_number));
+    if (!onlyEmpty || sameWhatsapp) {
+      // keep the number staff are looking at when the record has none of its own
+      const saved = normalizePhone(c.whatsapp_number ?? '');
+      const same = !saved || saved === normalizePhone(fill(phone, c.phone));
+      setWhatsappTyped(same ? '' : saved);
+      setSameWhatsapp(same);
+    }
     setEmail(fill(email, c.email));
     setGstin(fill(gstin, c.gstin));
     setAddress(fill(address, c.address));
@@ -252,19 +259,19 @@ export default function QuickOrderForm() {
     setLinked(null);
     setLookupNotice('');
     setBillingEdited(false);
-    setCustomerName('');
+    setCustomerTyped(null);
     setPhone('');
-    setWhatsapp('');
-    setSameWhatsapp(false);
+    setWhatsappTyped('');
+    setSameWhatsapp(true);
     setEmail('');
     setGstin('');
     setAddress('');
   }
 
   // Typing a phone number that already belongs to a customer loads their saved details.
-  async function lookupByPhone() {
+  async function lookupByPhone(number: string = phone) {
     setTouched((t) => ({ ...t, phone: true }));
-    const digits = normalizePhone(phone);
+    const digits = normalizePhone(number);
     if (linked || !isValidPhone(digits)) return;
     try {
       const matches = await customersApi.search(digits);
@@ -278,6 +285,17 @@ export default function QuickOrderForm() {
     }
   }
 
+  // Only the WhatsApp number was typed: it is the customer's phone number too.
+  function whatsappDone() {
+    touch('whatsapp')();
+    if (!sameWhatsapp && !phone.trim() && isValidPhone(normalizePhone(whatsappTyped))) {
+      const number = whatsappTyped;
+      setPhone(number);
+      setSameWhatsapp(true);
+      void lookupByPhone(number);
+    }
+  }
+
   // Fill the customer from the website order. A phone number we already know keeps the shop's saved details.
   useEffect(() => {
     if (!webOrder) return;
@@ -285,7 +303,9 @@ export default function QuickOrderForm() {
     setLinked(null);
     setBillingEdited(true);
     setBillingName(webOrder.name);
+    setCustomerTyped(null);
     setPhone(digits);
+    setSameWhatsapp(true);
     setEmail(webOrder.email);
     setAddress(webOrder.address);
     setMoreDetails(true);
@@ -339,8 +359,10 @@ export default function QuickOrderForm() {
       }
 
       if (target) {
+        // a record found by the phone number only (never loaded on screen) keeps its own name
+        const newName = customerTyped ?? (linked ? billing : '');
         return customersApi.update(target.id, {
-          ...(customerName.trim() ? { name: customerName.trim() } : {}),
+          ...(newName.trim() ? { name: newName.trim() } : {}),
           hidden_in_billing: false,
           billing_person_name: billing,
           ...(digits ? { phone: digits } : {}),
@@ -365,7 +387,8 @@ export default function QuickOrderForm() {
         quick: '1',
         customerId: String(customer.id),
         customerName: customer.name,
-        categoryId: String(service!.id),
+        categoryId: String(service!.categoryId),
+        ...(service!.documentOptionId ? { documentId: String(service!.documentOptionId) } : {}),
         withGst: withGst ? '1' : '0',
         proof1Date,
         proof1Time,
@@ -393,7 +416,8 @@ export default function QuickOrderForm() {
     createOrderMutation.mutate();
   }
 
-  const shownServices = services.filter((c) => c.name.toLowerCase().includes(serviceFilter.trim().toLowerCase()));
+  const wanted = serviceFilter.trim().toLowerCase();
+  const shownServices = services.filter((c) => `${c.name} ${c.family}`.toLowerCase().includes(wanted));
   const small = { size: 'small' as const, fullWidth: true };
 
   return (
@@ -453,7 +477,7 @@ export default function QuickOrderForm() {
             maxHeight: 214, overflowY: 'auto', pr: 0.5,
           }}
         >
-          {categoriesQuery.isLoading && <CircularProgress size={20} />}
+          {servicesLoading && <CircularProgress size={20} />}
           {shownServices.map((c) => {
             const on = service?.id === c.id;
             return (
@@ -473,7 +497,7 @@ export default function QuickOrderForm() {
               </Button>
             );
           })}
-          {!categoriesQuery.isLoading && shownServices.length === 0 && (
+          {!servicesLoading && shownServices.length === 0 && (
             <Typography variant="body2" color="text.secondary" sx={{ gridColumn: '1 / -1' }}>No service matches.</Typography>
           )}
         </Box>
@@ -571,8 +595,9 @@ export default function QuickOrderForm() {
               {...small}
               label="Customer Name"
               value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-              helperText="Name printed on the bill. Blank = the billing person's name."
+              onChange={(e) => setCustomerTyped(e.target.value)}
+              onBlur={() => { if (customerTyped !== null && !customerTyped.trim()) setCustomerTyped(null); }}
+              helperText="Name printed on the bill. Filled from the billing person - change it if different."
               slotProps={{ htmlInput: { ...noAutofill, name: 'qo-customer-name', 'data-testid': 'customer-name', maxLength: 120 } }}
             />
           </Grid>
@@ -583,7 +608,7 @@ export default function QuickOrderForm() {
               label="Phone Number"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              onBlur={lookupByPhone}
+              onBlur={() => lookupByPhone()}
               error={showError('phone')}
               helperText={helper('phone')}
               slotProps={{
@@ -598,9 +623,8 @@ export default function QuickOrderForm() {
               {...small}
               label="WhatsApp Number"
               value={whatsapp}
-              disabled={sameWhatsapp}
-              onChange={(e) => setWhatsapp(e.target.value)}
-              onBlur={touch('whatsapp')}
+              onChange={(e) => { setWhatsappTyped(e.target.value); setSameWhatsapp(false); }}
+              onBlur={whatsappDone}
               error={showError('whatsapp')}
               helperText={helper('whatsapp')}
               slotProps={{
@@ -612,7 +636,7 @@ export default function QuickOrderForm() {
           <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <FormControlLabel
               sx={{ m: 0 }}
-              control={<Checkbox size="small" checked={sameWhatsapp} onChange={(e) => setSameWhatsapp(e.target.checked)} />}
+              control={<Checkbox size="small" checked={sameWhatsapp} data-testid="same-whatsapp" onChange={(e) => { if (!e.target.checked) setWhatsappTyped(phone); setSameWhatsapp(e.target.checked); }} />}
               label={<Typography variant="caption">WhatsApp same as phone</Typography>}
             />
             <Button size="small" onClick={() => setMoreDetails((v) => !v)} endIcon={<ExpandMoreIcon sx={{ transform: moreDetails ? 'rotate(180deg)' : 'none' }} />}>

@@ -43,7 +43,7 @@ export async function round8Tests(browser) {
   // an overdue job: its proof and its delivery are in the past (a delivery cannot be before the last proof)
   const bbLate = await mk('Bill Books & Stationery', 'Sheet Printing - 1/4', 400, bbPicks, { proof1_date: day(-6), delivery_date: day(-3) });
   const bbPlain = await mk('Bill Books & Stationery', 'Sheet Printing - 1/4', 500, bbPicks);
-  const xer = await mk('Xerox / Photocopy', 'Xerox / Photocopy', 50, [['Paper Size', 'A4'], ['Colour', 'Black & White'], ['Print Side', 'Single Side']]);
+  const xer = await mk('Xerox', 'Xerox', 50, [['Paper Size', 'A4'], ['Colour', 'Black & White'], ['Print Side', 'Single Side']]);
   const vc = await mk('Visiting Card', 'Visiting Card', 100, [['Finish/Lamination Type', 'Without Lamination'], ['Side', 'Single Side']]);
   const bind = await mk('Binding Services', 'Project Binding', 5, [['Binding Material', 'Paper Rexon']]);
   // make one bill-book job overdue (delivery date in the past)
@@ -62,10 +62,10 @@ export async function round8Tests(browser) {
     await openBoard();
     const secs = await sectionsOnScreen();
     const names = secs.map((s) => s.name);
-    for (const n of ['Bill Books & Stationery', 'Xerox / Photocopy', 'Visiting Card', 'Binding Services']) expect(names.includes(n), `no section "${n}" (${names.join(', ')})`);
+    for (const n of ['Bill Books & Stationery', 'Xerox', 'Visiting Card', 'Binding Services']) expect(names.includes(n), `no section "${n}" (${names.join(', ')})`);
     const bb = secs.find((s) => s.name === 'Bill Books & Stationery');
     expect([bbUrgent, bbLate, bbPlain].every((j) => bb.rows.includes(j.job_number)), 'the three bill book jobs are not in the Bill Books section');
-    expect(secs.find((s) => s.name === 'Xerox / Photocopy').rows.includes(xer.job_number), 'xerox job');
+    expect(secs.find((s) => s.name === 'Xerox').rows.includes(xer.job_number), 'xerox job');
     await shot(page, 'r8-grouped-board');
     return `${secs.length} sections: ${names.join(' | ')}`;
   }, page, probs);
@@ -126,7 +126,7 @@ export async function round8Tests(browser) {
     }
     expect(/\d+ urgent/.test(await bbSec.getByTestId('section-urgent').innerText()), 'urgent chip');
     expect(/\d+ overdue/.test(await bbSec.getByTestId('section-overdue').innerText()), 'overdue chip');
-    const xerSec = page.getByTestId('live-section').filter({ has: page.getByText('Xerox / Photocopy', { exact: true }) }).first();
+    const xerSec = page.getByTestId('live-section').filter({ has: page.getByText('Xerox', { exact: true }) }).first();
     return `Bill Books: ${count} jobs; ${await bbSec.getByTestId('section-urgent').innerText()}, ${await bbSec.getByTestId('section-overdue').innerText()}`;
   }, page, probs);
 
@@ -195,7 +195,7 @@ export async function round8Tests(browser) {
     await page.getByTestId('live-search').fill(xer.job_number);
     await page.waitForTimeout(500);
     const secs = await sectionsOnScreen();
-    expect(secs.length === 1 && secs[0].name === 'Xerox / Photocopy' && secs[0].rows.length === 1 && secs[0].rows[0] === xer.job_number, JSON.stringify(secs));
+    expect(secs.length === 1 && secs[0].name === 'Xerox' && secs[0].rows.length === 1 && secs[0].rows[0] === xer.job_number, JSON.stringify(secs));
     await page.getByTestId('live-search').fill('');
     await page.getByTestId('stage-delivered').click();
     await page.waitForTimeout(500);

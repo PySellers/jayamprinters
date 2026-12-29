@@ -14,7 +14,7 @@ import { RateInfo } from './PriceBreakdown';
 import { quotationsApi } from '../../api/quotationsApi';
 import type { QuotationPreviewItem } from '../../types/quotations';
 
-const PRINT_COLOURS = ['Black', 'Navy Blue', 'Custom'];
+const PRINT_COLOURS = ['Multicolor', 'Cyan', 'Yellow', 'Black', 'Blue', 'Royal', 'Magenta', 'Custom'];
 const LAYER_NAMES = ['Original', 'Duplicate', 'Triplicate', 'Quadruplicate', 'Quintuplicate', 'Sextuplicate', 'Septuplicate'];
 
 function GroupHeading({ children }: { children: ReactNode }) {
@@ -31,6 +31,8 @@ function GroupHeading({ children }: { children: ReactNode }) {
 interface BillBookWizardProps {
   index: number;
   categoryId: number;
+  /** The document chosen as the service (Bill Book, Letter Pad ...): it is set, not asked. Blank = ask. */
+  documentOptionId?: number | null;
 }
 
 interface CopyState {
@@ -52,7 +54,7 @@ const blankCopy = (): CopyState => ({ paper: null, gsm: null, size: null, colour
  * item; the paper of every copy goes in layer_specs and into spec_notes, which flows to
  * the invoice, job card and challan.
  */
-export default function BillBookWizard({ index, categoryId }: BillBookWizardProps) {
+export default function BillBookWizard({ index, categoryId, documentOptionId = null }: BillBookWizardProps) {
   const { control, setValue, register, formState: { errors } } = useFormContext<QuotationCreateInput>();
   const item = useWatch({ control, name: `items.${index}` });
 
@@ -115,6 +117,13 @@ export default function BillBookWizard({ index, categoryId }: BillBookWizardProp
   const chargeGroup = (group: string) => applicableCharges(charges, selectedOptionIds).filter((c) => c.group_name === group);
   const chargeIn = (group: string) => chargeGroup(group).find((c) => chargeIds.includes(c.id));
   const chargeChoices = (group: string) => chargeGroup(group).map((c) => ({ id: c.id, label: chargeLabel(c) }));
+
+  // The document is already named by the chosen service.
+  const fixedDocument = optionsOf(docAttr).find((o) => o.id === documentOptionId);
+  useEffect(() => {
+    if (fixedDocument && optionOf(docAttr) !== fixedDocument.id) setOption(docAttr, fixedDocument.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fixedDocument?.id, optionOf(docAttr)]);
 
   // ---- the paper of every copy ------------------------------------------------
   const copiesValue = optionValue(copiesAttr); // e.g. "1+3"
@@ -269,7 +278,7 @@ export default function BillBookWizard({ index, categoryId }: BillBookWizardProp
     <Paper sx={{ p: { xs: 2, md: 3 }, borderRadius: 2, mb: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
         <Typography variant="h6" sx={{ fontWeight: 800, color: '#1a237e' }}>
-          Bill Books &amp; Stationery
+          {fixedDocument?.value ?? 'Bill Books & Stationery'}
         </Typography>
         <Typography variant="body2" color={nextHint ? 'warning.main' : 'success.main'} sx={{ fontWeight: 600 }}>
           {nextHint || 'All required choices made ✓'}
@@ -302,17 +311,19 @@ export default function BillBookWizard({ index, categoryId }: BillBookWizardProp
       )}
 
       {/* Document ------------------------------------------------------ */}
-      <GroupHeading>Document</GroupHeading>
+      <GroupHeading>{fixedDocument ? 'Set' : 'Document'}</GroupHeading>
       <Grid container spacing={1.5}>
-        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <SearchSelect
-            required
-            label="Document type"
-            options={toChoices(optionsOf(docAttr))}
-            value={optionOf(docAttr)}
-            onChange={(id) => setOption(docAttr, id)}
-          />
-        </Grid>
+        {!fixedDocument && (
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+            <SearchSelect
+              required
+              label="Document type"
+              options={toChoices(optionsOf(docAttr))}
+              value={optionOf(docAttr)}
+              onChange={(id) => setOption(docAttr, id)}
+            />
+          </Grid>
+        )}
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
           <SearchSelect
             label="Copies per set"
@@ -513,7 +524,7 @@ export default function BillBookWizard({ index, categoryId }: BillBookWizardProp
               </Typography>
               <RateInfo
                 rows={price.breakdown}
-                title={`Bill Books & Stationery x ${Number(item?.quantity) || 0}`}
+                title={`${fixedDocument?.value ?? 'Bill Books & Stationery'} x ${Number(item?.quantity) || 0}`}
                 rate={price.unit_price}
                 amount={price.total_price}
                 label="Why this rate?"

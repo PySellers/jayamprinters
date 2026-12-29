@@ -241,7 +241,7 @@ def expected_tax_rate(c, product):
 
 
 # ----------------------------------------------------------------------------- scenarios
-BB, XX = "Bill Books & Stationery", "Xerox / Photocopy"
+BB, XX = "Bill Books & Stationery", "Xerox"
 
 
 def bill_book(size, gsm, doc, copies, bill, bind, model, sett, qty, colours, notes_extra="", paper="Excel Bond", side="Front Back"):
@@ -255,7 +255,7 @@ def bill_book(size, gsm, doc, copies, bill, bind, model, sett, qty, colours, not
     return dict(service=BB, product=f"Sheet Printing - {size}", opts=opts, charges=[c for c in charges if c], qty=qty, notes=notes)
 
 
-def xerox(size, colour, side, pages, sets, charges=(), prod_name="Xerox / Photocopy"):
+def xerox(size, colour, side, pages, sets, charges=(), prod_name="Xerox"):
     return dict(service=XX, product=prod_name, opts=[("Paper Size", size), ("Colour", colour), ("Print Side", side)] if prod_name != "Passport Size Photo Copy" else [],
                 charges=list(charges), qty=pages * sets, sets=sets, notes=f"{pages} pages x {sets} set{'s' if sets > 1 else ''}")
 
@@ -280,7 +280,7 @@ ORDERS = [
      False, "order", 14, -8, [("cash", 1.0)], "delivered", "medium", "Xerox Copier A3", True),
     ("XX-02", "St. Joseph College", xerox("A4", "Colour", "Single Side", 50, 2, ["Hard Binding", "Colour Card Front Sheet", "Paper GSM - 130 GSM"]),
      True, "order", 8, 3, [("upi", 0.6)], "packing", "high", "Konica Minolta Digital Press", False),
-    ("XX-03", "Bharath Engineering Works", dict(service=XX, product="Xerox / Photocopy", opts=[("Paper Size", "A0"), ("Colour", "Black & White"), ("Print Side", "Single Side")], charges=[], qty=4, notes="Engineering drawings - 4 sheets"),
+    ("XX-03", "Bharath Engineering Works", dict(service=XX, product="Xerox", opts=[("Paper Size", "A0"), ("Colour", "Black & White"), ("Print Side", "Single Side")], charges=[], qty=4, notes="Engineering drawings - 4 sheets"),
      False, "order", 2, 0, [("cash", 1.0)], "printing", "urgent", "Large Format Plotter", False),
     ("XX-04", "Walk-in Customer", xerox("A3", "Black & White", "Single Side", 100, 1, ["Lamination - A3 (per page)"]),
      False, "order", 1, 0, [("cash", 1.0)], "approval", "medium", "Xerox Copier A3", False),

@@ -48,7 +48,7 @@ SERVICE_HSN = {
     "Rubber Stamp": "9611",
     "Digital Banner": "3920",
     "Binding Services": "998912",
-    "Xerox / Photocopy": "998912",
+    "Xerox": "998912",
 }
 # service -> (mode, block size, block rate, per-copy rate)  [TEST figures]
 PRINT_CHARGES = {

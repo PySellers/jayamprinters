@@ -57,6 +57,9 @@ export function unansweredSections(charges: ExtraCharge[], selectedOptionIds: nu
     .map((s) => s.name);
 }
 
+/** The "Nil" line of a drop-down: it chooses nothing. */
+const NIL_ID = -1;
+
 interface ChargeGroupPickerProps {
   charges: ExtraCharge[];
   value: number[];
@@ -69,6 +72,8 @@ interface ChargeGroupPickerProps {
   choices?: Record<string, string>;
   onChoicesChange?: (choices: Record<string, string>) => void;
   showErrors?: boolean;
+  /** Xerox / Printout: every drop-down starts at "Nil" (nothing wanted) and offers it as a choice. */
+  nil?: boolean;
 }
 
 /**
@@ -76,7 +81,7 @@ interface ChargeGroupPickerProps {
  * simple checkboxes. Required mode: every section is a dropdown that must be answered (None / an option / Custom).
  */
 export default function ChargeGroupPicker({
-  charges, value, onChange, selectedOptionIds, required, customCharges = [], onCustomChange, choices = {}, onChoicesChange, showErrors,
+  charges, value, onChange, selectedOptionIds, required, customCharges = [], onCustomChange, choices = {}, onChoicesChange, showErrors, nil,
 }: ChargeGroupPickerProps) {
   const visible = applicableCharges(charges, selectedOptionIds);
 
@@ -153,9 +158,9 @@ export default function ChargeGroupPicker({
               <Box key={group} sx={{ minWidth: 240, flex: '1 1 280px', maxWidth: 440 }}>
                 <SearchSelect
                   label={group}
-                  options={options.map((c) => ({ id: c.id, label: chargeLabel(c) }))}
-                  value={current}
-                  onChange={(id) => onChange(setChargeInGroup(value, charges, group, id))}
+                  options={[...(nil ? [{ id: NIL_ID, label: 'Nil' }] : []), ...options.map((c) => ({ id: c.id, label: chargeLabel(c) }))]}
+                  value={current ?? (nil ? NIL_ID : null)}
+                  onChange={(id) => onChange(setChargeInGroup(value, charges, group, id === NIL_ID ? null : id))}
                 />
               </Box>
             );

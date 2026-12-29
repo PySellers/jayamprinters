@@ -117,7 +117,7 @@ all_rows = api + ui
 passed = sum(r["status"] == "PASS" for r in all_rows)
 ws.append(["Sri Jayam ERP - Test Report"])
 ws["A1"].font = Font(bold=True, size=16)
-ws.append([f"Test cycle: {date.today():%d %B %Y} (version 1.6.0)"])
+ws.append([f"Test cycle: {date.today():%d %B %Y} (version 1.7.0)"])
 ws.append([])
 facts = [
     ("Result", f"{passed} of {len(all_rows)} tests passed" + ("" if passed == len(all_rows) else f" ({len(all_rows) - passed} failed - see the test sheets)")),

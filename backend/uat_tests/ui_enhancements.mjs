@@ -176,7 +176,7 @@ export async function enhancementTests(browser) {
     await shot(page, 'bill-book-wizard');
   }, page, problems);
 
-  await run('UI-BBK', M5, 'Printing colour is a dropdown with Black, Navy Blue and Custom', 'Three choices', async () => {
+  await run('UI-BBK', M5, 'Printing colour is a dropdown: Multicolor first, then Cyan ... Magenta and Custom', 'Eight choices', async () => {
     await page.getByLabel('Paper name').click();
     await page.getByRole('option').first().click();
     await page.getByLabel('GSM / grade', { exact: false }).first().click();
@@ -185,7 +185,7 @@ export async function enhancementTests(browser) {
     await page.getByLabel('Printing colour').click();
     const names = (await page.getByRole('option').allInnerTexts()).map((s) => s.trim());
     await page.keyboard.press('Escape');
-    for (const n of ['Black', 'Navy Blue', 'Custom']) expect(names.includes(n), `"${n}" not offered: ${names}`);
+    for (const n of ['Multicolor', 'Cyan', 'Yellow', 'Black', 'Blue', 'Royal', 'Magenta', 'Custom']) expect(names.includes(n), `"${n}" not offered: ${names}`);
   }, page, problems);
 
   await run('UI-BBK', M5, 'Bill type starts on Nil', 'Bill type shows Nil by default', async () => {

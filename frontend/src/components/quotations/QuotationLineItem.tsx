@@ -79,6 +79,11 @@ export default function QuotationLineItem({ index, onRemove, canRemove, previewI
     attr.is_required && (attr.in_price_matrix === false || !product?.price_attribute_ids?.length || product.price_attribute_ids.includes(attr.id));
   // The counter may type the card amount and printing charge for this item (invitations); the "Nil" paper is for those items only.
   const manualOk = Boolean(product?.allow_manual_amounts);
+  // Xerox / Printout: a black & white job has no colour (or board) to choose, so the drop-downs that do not price it say "Nil"
+  const copyService = /^(xerox|printout)$/i.test(category?.name ?? '');
+  const offersNil = (attr: { id: number; is_required: boolean; in_price_matrix?: boolean }) =>
+    copyService && !requiredHere(attr) && !(product?.price_attribute_ids ?? []).includes(attr.id);
+  const nilChoice = { id: -1, value: 'Nil', extra_price: 0, is_active: true };
   const isNil = (value: string) => value.trim().toLowerCase() === 'nil';
   const isCustom = (value: string) => value.trim().toLowerCase() === 'custom';
   const activeAttributes = (attributesQuery.data ?? [])
@@ -336,13 +341,16 @@ export default function QuotationLineItem({ index, onRemove, canRemove, previewI
                           <EntitySelect
                             label={requiredHere(attr) ? `${attr.name} *` : attr.name}
                             mode="list"
-                            queryKey={`attribute-option-picker-${attr.id}-${manualOk ? 'manual' : 'plain'}`}
-                            fetchOptions={async () => attr.options.filter((o) => o.is_active && (manualOk || !isNil(o.value)))}
+                            queryKey={`attribute-option-picker-${attr.id}-${manualOk ? 'manual' : 'plain'}-${offersNil(attr) ? 'nil' : ''}`}
+                            fetchOptions={async () => {
+                              const list = attr.options.filter((o) => o.is_active && (manualOk || !isNil(o.value)));
+                              return offersNil(attr) ? [nilChoice as (typeof list)[number], ...list] : list;
+                            }}
                             getOptionLabel={(o) => (o.extra_price ? `${o.value} (+₹${o.extra_price.toFixed(2)})` : o.value)}
-                            value={current?.attribute_option_id ?? null}
+                            value={current?.attribute_option_id ?? (offersNil(attr) ? nilChoice.id : null)}
                             onChange={(optionId) => {
                               const withoutThis = (field.value ?? []).filter((v: SelectedOption) => v.attribute_id !== attr.id);
-                              const next = optionId == null
+                              const next = optionId == null || optionId === nilChoice.id
                                 ? withoutThis
                                 : [...withoutThis, { attribute_id: attr.id, attribute_option_id: optionId }];
                               field.onChange(next);
@@ -451,6 +459,7 @@ export default function QuotationLineItem({ index, onRemove, canRemove, previewI
               render={({ field, fieldState }) => (
                 <>
                   <ChargeGroupPicker
+                    nil={copyService}
                     charges={extraChargesQuery.data ?? []}
                     value={field.value ?? []}
                     onChange={field.onChange}
